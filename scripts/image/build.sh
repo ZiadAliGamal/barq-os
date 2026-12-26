@@ -28,7 +28,7 @@ ROOT=$(cd "$HERE/../.." && pwd)
 RELEASE=20261224-0800
 # The package that updates take, not the ISO: the server keeps those of older releases.
 PACKAGE=lineage-pc-update-$RELEASE-microg.tar
-PACKAGE_URL=https://downloads.sourceforge.net/project/capivaos/OTA/$PACKAGE
+PACKAGE_URLS=("https://download.capivapp.com.br/OTA/$PACKAGE" "https://downloads.sourceforge.net/project/capivaos/OTA/$PACKAGE")
 PACKAGE_SHA256=42c11c1f38ec7fef6d5ed848d2d2f6f381ef2f179f243c5f940514b458c4f200
 FIXES_URL=https://download.capivapp.com.br/patches/lineage-pc-patch-$RELEASE
 declare -A FIXES=(
@@ -151,21 +151,21 @@ patched() { # folder url commit: the same with our patches, whose folder has the
     touch "$TREE/$1/.barq-done"
 }
 
-get() { # file sha256 url: a download that is what it was
+get() { # file sha256 url...: a download that is what it was; with more than one address each gets its turn
     [[ -e $1 ]] && sha256sum -c --quiet --status <<<"$2  $1" && return
     mkdir -p "${1%/*}"
     # Google's source server hands out files packed as text.
     if [[ $3 == *"?format=TEXT" ]]; then
         curl -fsSL --retry 5 "$3" | base64 -d >"$1.part"
     else
-        # A large file from a slow server: go on where the connection broke. When the server says no (22), three times are enough.
-        local try status refused=0
-        for try in {1..40}; do
-            status=0
-            curl -fL --no-progress-meter --connect-timeout 30 --speed-limit 1000 --speed-time 60 -C - -o "$1.part" "$3" || status=$?
-            ((status == 22)) && refused=$((refused + 1))
-            ((status == 0 || refused == 3)) && break
-            sleep $((try < 10 ? try : 10))
+        # A large file from a slow server: go on where the connection broke. A server that is busy (5xx, 429) gets time; when a file is
+        # not there, three times are enough.
+        local urls=("${@:3}") try code refused=0
+        for try in {0..59}; do
+            code=$(curl -fL --no-progress-meter --connect-timeout 30 --speed-limit 1000 --speed-time 60 -C - -o "$1.part" \
+                -w '%{http_code}' "${urls[try % ${#urls[@]}]}") && break
+            if [[ $code == 4?? && $code != 429 ]] && ((++refused >= 3 * ${#urls[@]})); then break; fi
+            sleep $((try < 15 ? try : 15))
         done
     fi
     sha256sum -c --quiet <<<"$2  $1.part"
@@ -176,7 +176,7 @@ stage_fetch() {
     need git curl base64 zstd openssl java python3
     python3 -c "import cryptography, numpy, PIL" || die "python3-cryptography, python3-numpy or python3-pil is missing"
     local name path
-    get "$WORK/release/$PACKAGE" "$PACKAGE_SHA256" "$PACKAGE_URL"
+    get "$WORK/release/$PACKAGE" "$PACKAGE_SHA256" "${PACKAGE_URLS[@]}"
     for name in "${!FIXES[@]}"; do
         get "$WORK/fixes/$RELEASE-$name.tar" "${FIXES[$name]}" "$FIXES_URL-$name.tar"
     done
