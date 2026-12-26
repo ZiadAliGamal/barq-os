@@ -26,6 +26,8 @@ public final class DesktopIcons implements ModelUpdateTask {
     private static final Item ADDED =
             LauncherPrefs.nonRestorableItem("pc_desktop_install_added", false, EncryptionType.DEVICE_PROTECTED);
 
+    private static String spoken;
+
     /** The desktop was just made with its first icons: the clean-up after earlier versions would take them away again. */
     public static void keepFirst(LauncherPrefs prefs) {
         prefs.put(DesktopAppsCleanup.PREF_DESKTOP_APPS_CLEARED, true);
@@ -36,6 +38,17 @@ public final class DesktopIcons implements ModelUpdateTask {
         if (Utilities.isDesktopFormFactor(launcher) && isLive()) {
             launcher.mModel.enqueueModelUpdateTask(new DesktopIcons());
         }
+    }
+
+    /**
+     * packages/apps/Launcher3 0007: the names under the icons in the language that the system speaks now. The launcher makes them again
+     * when it hears that the language has changed, but on a busy computer that comes before its own texts have.
+     */
+    public static void speakTheLanguage(Launcher launcher) {
+        String now = launcher.getResources().getConfiguration().getLocales().toLanguageTags();
+        String before = spoken;
+        spoken = now;
+        if (before != null && !before.equals(now)) launcher.mModel.forceReload("language");
     }
 
     /** The start menu of the USB stick passes pc.live=1. */

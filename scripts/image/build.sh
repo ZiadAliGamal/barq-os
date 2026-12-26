@@ -6,7 +6,7 @@
 #   fetch     the release (2.2 GB), the fixes made for it since, and the sources of what changes, at fixed versions
 #   tools     the container with GRUB, signing and disk tools; mkfs.erofs
 #   programs  the system's own programs that change (programs.sh), and the preparation screen
-#   windows   the libraries mended for Windows programs in Arabic, which the App center carries
+#   windows   the libraries mended for Windows and Mac programs, and the test program for all systems, which the App center carries
 #   apps      our own: the computer's side of Barq Connect with the remote control, and the App center
 #   art       wallpapers, start screen
 #   system    system.img (remaster.py; most of the time goes here, into packing), and a key for the kernel's modules
@@ -60,15 +60,18 @@ AOSP_TAG=android-17.0.0_r1
 LIBBASE_COMMIT=6d19b5c690fa4220c10e42c2326150bbd4d4b7bb
 AVBTOOL_SHA256=1aa6f2b462aa67aa3fdf488bee83ab517de8ad9d8228c7b45c35267ab2cf6781
 declare -A TEST_KEYS=(
-    [build/target/product/security/platform.pk8]=1ad8ef556870edb70f69a9d3c112544c07de5162ba440d84d33f8bb0c5962875
-    [build/target/product/security/platform.x509.pem]=9837de028f460c35cc8d3fa45f14eecce30f6fbfe4b93d399aef1acb80c20d14
-    [build/target/product/security/testkey.pk8]=495675d32e89a149d5abe191f4e9c0e218b9068714e9b53a7c91e164a0741a23
-    [build/target/product/security/testkey.x509.pem]=a4384ba815b9499a5ce349b4e33c1755278873fe2eac150a068823f526e6dbde
-    [build/target/product/security/media.pk8]=ab578e1fcc9297cc33202dd1806bd33575c405a5daba34d096da7d7fe30752fc
-    [build/target/product/security/media.x509.pem]=84c279d163d2ff27b63d1b63bb648bc413216f4a97bf716023d1fe480020dddc
-    [bionic/apex/com.android.runtime.pem]=6bc04adcbb98a83399ac98132d23dd4cb29502b1910dc48d36aecd504a64e68d
-    [bionic/apex/com.android.runtime.pk8]=7a944eca84fe03a70e19326f62d337f5a201caca0fa85fb70390cc16180fa122
-    [bionic/apex/com.android.runtime.x509.pem]=7102dde2542890cffcb8e585d644684987ef275688a6f3e6f1ca1645c8b57736
+    [build:target/product/security/platform.pk8]=1ad8ef556870edb70f69a9d3c112544c07de5162ba440d84d33f8bb0c5962875
+    [build:target/product/security/platform.x509.pem]=9837de028f460c35cc8d3fa45f14eecce30f6fbfe4b93d399aef1acb80c20d14
+    [build:target/product/security/testkey.pk8]=495675d32e89a149d5abe191f4e9c0e218b9068714e9b53a7c91e164a0741a23
+    [build:target/product/security/testkey.x509.pem]=a4384ba815b9499a5ce349b4e33c1755278873fe2eac150a068823f526e6dbde
+    [build:target/product/security/media.pk8]=ab578e1fcc9297cc33202dd1806bd33575c405a5daba34d096da7d7fe30752fc
+    [build:target/product/security/media.x509.pem]=84c279d163d2ff27b63d1b63bb648bc413216f4a97bf716023d1fe480020dddc
+    [bionic:apex/com.android.runtime.pem]=6bc04adcbb98a83399ac98132d23dd4cb29502b1910dc48d36aecd504a64e68d
+    [bionic:apex/com.android.runtime.pk8]=7a944eca84fe03a70e19326f62d337f5a201caca0fa85fb70390cc16180fa122
+    [bionic:apex/com.android.runtime.x509.pem]=7102dde2542890cffcb8e585d644684987ef275688a6f3e6f1ca1645c8b57736
+    [packages/modules/Virtualization:build/apex/com.android.virt.pem]=43a29e72e5693c047ccf84465b56245a80c5341072b67836d734e9e2386e3fdc
+    [packages/modules/Virtualization:build/apex/com.android.virt.pk8]=d8048360fdcfa2e149c0eb153b1b49e0e0c077b393e8d6be7c2f086329536d32
+    [packages/modules/Virtualization:build/apex/com.android.virt.x509.pem]=e619752b181c63085fda793067122881b75d22a117c7333ae885f23fefd5eddb
 )
 # smali, which takes apps' code apart and puts it together again.
 GOOGLE_MAVEN=https://dl.google.com/android/maven2/com/android/tools/smali
@@ -199,7 +202,7 @@ stage_fetch() {
     ln -sfn "$ROOT/barq_device_pc_x86_64" "$TREE/device/barq/barq_x86_64"
     ln -sfn "$ROOT/barq_vendor_pc_ui" "$TREE/vendor/barq/ui"
     for path in "${!TEST_KEYS[@]}"; do
-        get "$HERE/keys/${path##*/}" "${TEST_KEYS[$path]}" "$AOSP/${path%%/*}/+/refs/tags/$AOSP_TAG/${path#*/}?format=TEXT"
+        get "$HERE/keys/${path##*/}" "${TEST_KEYS[$path]}" "$AOSP/${path%%:*}/+/refs/tags/$AOSP_TAG/${path#*:}?format=TEXT"
     done
     get "$WORK/avbtool.py" "$AVBTOOL_SHA256" "$AOSP/external/avb/+/refs/tags/$AOSP_TAG/avbtool.py?format=TEXT"
     for path in "${!SMALI[@]}"; do
@@ -259,6 +262,18 @@ stage_windows() {
         "$ENGINE" run --rm -v "$app/mended:/mended:ro" -v "$WORK:/out" docker.io/library/ubuntu:26.04 /mended/build.sh /out/mended.tar.xz
     fi
     cp "$WORK/mended.tar.xz" "$app/assets/"
+    # The compiler for Mac and Windows programs, kept for both.
+    export ZIG=$WORK/zig
+    if [[ ! -e $WORK/mac-parts.tar.xz || -n $(find "$app/mended/mac" -newer "$WORK/mac-parts.tar.xz") ]]; then
+        "$app/mended/mac/build.sh" "$WORK/mac-parts.tar.xz"
+    fi
+    cp "$WORK/mac-parts.tar.xz" "$app/assets/"
+    if [[ ! -e $WORK/speed/speed.tar.xz || -n $(find "$app/speed" -newer "$WORK/speed/speed.tar.xz") ]]; then
+        NDK_ROOT=$ANDROID_HOME/ndk/$NDK "$app/speed/build.sh" "$WORK/speed"
+    fi
+    cp "$WORK/speed/speed.tar.xz" "$app/assets/"
+    mkdir -p "$WORK/programs"
+    cp "$WORK"/speed/barq-speed* "$WORK/programs/"
 }
 
 stage_apps() {

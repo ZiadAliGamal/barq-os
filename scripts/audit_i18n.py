@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Find what breaks when a user switches between Arabic and English, across the apps of the tree or this workspace.
+"""Find what breaks when a user switches between languages, above all between Arabic and English, across the apps of the tree or this workspace.
 
   scripts/audit_i18n.py PROJECT...             a table, one line per project
   scripts/audit_i18n.py --details PROJECT...   every finding with its file and line
@@ -7,7 +7,7 @@
 
 For each project it counts:
   strings  texts the app shows, and how many have no Arabic translation (values-ar)
-  formats  translations whose %1$s placeholders do not match the English text: these crash on screen
+  formats  translations into any language whose %1$s placeholders do not match the English text: these crash on screen
   sides    layouts and code that say left or right where start or end would follow the language
   arrows   directional icons that do not flip (android:autoMirrored)
   rtl      a manifest that turns right-to-left layouts off, or never turns them on
@@ -27,7 +27,7 @@ CODE_SIDES = re.compile(r'Gravity\.(?:LEFT|RIGHT)\b|TextAlign\.(?:Left|Right)\b|
                         r'|\bRelativeLayout\.ALIGN_(?:PARENT_)?(?:LEFT|RIGHT)\b|\b(?:left|right)Margin\s*=[^=]')
 # Not next, previous and play: media buttons point along the tape in every language.
 ARROW = re.compile(r'(?:arrow|chevron)_?(?:back|forward|left|right|next|prev)|(?:^|_)(?:back|forward|send|undo|redo)$')
-PLACEHOLDER = re.compile(r'%(?:\d+\$)?[-#+ 0,(]*\d*(?:\.\d+)?[a-zA-Z]')
+PLACEHOLDER = re.compile(r'%(?:\d+\$)?[-#+0,(]*\d*(?:\.\d+)?[a-zA-Z]')
 
 
 def files(root, pattern):
@@ -69,14 +69,13 @@ def placeholders(text):
 
 def audit(root):
     """(counts, [(kind, file, line, what)]) of one project."""
-    findings = []
     english, arabic = texts(root, 'values'), texts(root, f'values-{LANGUAGE}')
-    for key, (text, path) in english.items():
-        if key not in arabic:
-            findings.append(('string', path, 0, key[1]))
-        elif placeholders(text) != placeholders(arabic[key][0]):
-            findings.append(('format', arabic[key][1], 0, f'{key[1]}: {placeholders(text)} in English, '
-                                                         f'{placeholders(arabic[key][0])} in Arabic'))
+    findings = [('string', path, 0, key[1]) for key, (_, path) in english.items() if key not in arabic]
+    for folder in sorted({path.name for path in files(root, 'values-*') if path.is_dir()}):
+        for key, (text, path) in texts(root, folder).items():
+            here, there = placeholders(english.get(key, (text,))[0]), placeholders(text)
+            if here != there:
+                findings.append(('format', path, 0, f'{key[1]}: {here} in English, {there} in {folder}'))
     for path in files(root, '*.xml'):
         folder = path.parent.name
         if folder.startswith(('layout', 'values', 'drawable')):

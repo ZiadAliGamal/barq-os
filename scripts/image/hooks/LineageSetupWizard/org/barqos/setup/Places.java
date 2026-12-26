@@ -1,6 +1,8 @@
 package org.barqos.setup;
 
+import android.content.ActivityNotFoundException;
 import android.content.Context;
+import android.content.Intent;
 import android.content.res.Configuration;
 import android.icu.text.TimeZoneFormat;
 import android.icu.text.TimeZoneNames;
@@ -40,6 +42,13 @@ public final class Places {
             String owner = owner(context, locale);
             OWNERS.add(owner);
             setup.setName(owner);
+        }
+        // Which numerals? The App center knows whether there is something to ask.
+        try {
+            context.startActivity(new Intent("org.barqos.apps.action.DIGITS").setPackage("org.barqos.apps").putExtra("language", tag)
+                    .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK));
+        } catch (ActivityNotFoundException e) {
+            // It is asked when the language has changed.
         }
     }
 

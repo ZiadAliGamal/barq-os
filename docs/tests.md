@@ -1,0 +1,43 @@
+# What was tested
+
+In a virtual computer only (UEFI and an emulated processor), on the image that the release is made like. Nothing was tried on a real
+computer yet.
+
+| What | Result |
+|---|---|
+| Start from the medium, installation on an empty disk, first setup in Arabic, restarts | Works |
+| Start menu with UEFI, with Secure Boot and with BIOS | Works; the signed chain passes its checks |
+| Languages, switched while the system runs | The whole layout turns with Arabic, the icons of the desktop too, and back with English and Turkish. Icons can be dragged from both sides |
+| Number style | Asked when Arabic was chosen. Every number on the screen followed, the clock, the lists and the calendar's icon too, both ways |
+| Dark theme | An Ubuntu program changed while it was open. Windows programs did so in the same Ubuntu outside of the system, with another color too; the Mac version of qBittorrent opened dark, TextEdit only in part |
+| Barq Connect between the phone app and the PC | Pairing, touchpad, keyboard, files and text work. The app begins in English and asks about the computer's language |
+| Video | Not in this virtual computer: its graphics card (QEMU's virtio with OpenGL) cannot show video pictures, and the screen turns black |
+| Google Play from the App center or the first setup | Installs and opens up to Google's sign-in, and can be removed again. The sign-in itself was not tried |
+| A large game for Android | SuperTuxKart opens up to its menu; no race was driven |
+| Speed of the systems | Measures Android and ARM in the system. Its programs for Ubuntu, Windows and Mac ran in the same Ubuntu outside of it |
+| Apps made only for 64-bit ARM | A queens game, TIC-80 and a Quran app run |
+| Ubuntu programs | Geany, with Arabic from right to left |
+| Windows programs | Notepad++, WinRAR in Arabic and OpenTTD: their own installers, then the programs, from Files and the start menu |
+| Mac programs | Transmission from its `.dmg`, and TextEdit. MacDown did not open |
+| Startup apps | A Ubuntu and a Windows program open after a restart, in a window and in the background |
+
+## More programs
+
+These ran outside Barq OS, in the same Ubuntu with the same parts that run them in it:
+
+- **Ubuntu**: Shotcut, Blender and SuperTuxKart, and Shotcut as an AppImage.
+- **Windows**: 7-Zip, KeePass, VLC, Firefox, Telegram, Shotcut, Blender, OBS Studio and SuperTuxKart.
+- **Mac**: VLC, Shotcut, qBittorrent, OpenTTD (without its letters) and SuperTuxKart. Blender renders and exports, but its window does not
+  open.
+
+## Numbers
+
+Each program in its own version for the system, one after the other on two cores of a server without a graphics card. Less time is better,
+more pictures are better.
+
+| What | Ubuntu | Windows | Mac |
+|---|---|---|---|
+| Shotcut 26.11: exporting 18 seconds of 1080p with effects | 44 s | 51 s | 43 s |
+| Blender 4.5: exporting 8 seconds of 1080p from its video editor | 35 s | 35 s | 30 s |
+| Blender 4.5: one picture with glass and light, on the processor | 18 s | 17 s | 16 s |
+| SuperTuxKart 1.5: a race of four, pictures per second | 91 | 91; with DirectX 9: 98 | 92 |

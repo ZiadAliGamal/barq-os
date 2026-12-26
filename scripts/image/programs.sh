@@ -30,6 +30,13 @@ c pc-disksd -I "$SOURCES/boringssl/include" "$TREE"/packages/apps/PcDisks/daemon
 c pc-mixer -I "$SOURCES/tinyalsa/include" "$DEVICE/audio/pc-mixer.c" "$SYSTEM/vendor/lib64/libtinyalsa.so"
 c pc-gles-probe "$DEVICE/gles/pc_gles_probe.c"
 
+# The shape of numbers in every text: digits.py puts it in front of the system's own text library.
+for kind in x86_64:lib64 i686:lib; do
+    "$TOOLS/bin/${kind%:*}-linux-android35-clang++" -std=c++20 "${HARDENED[@]}" "${LINK[@]}" -fvisibility=hidden -fno-exceptions -fno-rtti \
+        -nostdlib++ -shared -Wl,-soname,libbarqdigits.so -Wl,-z,max-page-size=16384 -Wl,--no-undefined \
+        -o "$OUT/libbarqdigits-${kind#*:}.so" "$TREE/vendor/barq/ui/digits/digits.cpp" "$SYSTEM/${kind#*:}/libminikin.so"
+done
+
 # The power service: C++ against the platform's libc++, whose names are in std::__1 where the NDK's are in std::__ndk1.
 POWER=$SOURCES/hardware_interfaces/power/aidl/aidl_api/android.hardware.power/7
 COMMON=$SOURCES/hardware_interfaces/common/aidl/aidl_api/android.hardware.common/2

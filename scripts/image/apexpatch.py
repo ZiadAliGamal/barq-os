@@ -1,8 +1,9 @@
 #!/usr/bin/env python3
-"""Texts in a finished system module (.apex): changed in place, sealed and signed again with the same public test keys.
+"""A finished system module (.apex) with other texts or fewer files, sealed and signed again with the same public test keys.
 
 A module is a zip with a file system in it, uncompressed. Texts get others that are not longer, so no file in it changes its size or
-place. Then its hash tree and seal are made again (avbtool, from Android's source), and the module is signed as an app is.
+place; to leave files out, the file system is made anew. Then its hash tree and seal are made again (avbtool, from Android's source),
+and the module is signed as an app is.
 BARQ_AVBTOOL is the path of avbtool.py; scripts/image/keys has NAME.pem for the seal and NAME.pk8 and NAME.x509.pem for the module.
 """
 import os
@@ -27,6 +28,46 @@ def run(*command):
 
 def change(apex, texts, out, tools, work):
     """texts: ((old, new), ...), each old one there at least once."""
+    def edit(payload):
+        data = payload.read_bytes()
+        for old, new in texts:
+            if old not in data or len(new) > len(old):
+                raise SystemExit(f'{Path(apex).stem}: {data.count(old)} times {old!r}, {len(new)} for {len(old)} bytes')
+            data = data.replace(old, new.ljust(len(old), b'\0'))
+        payload.write_bytes(data)
+        return True
+
+    make(apex, edit, out, tools, work)
+
+
+def leave_out(apex, patterns, out, tools, work):
+    """The module without the files that patterns (as Path.glob takes them) name. Needs root and MKFS_EROFS."""
+    def edit(payload):
+        mounted, tree = work / 'mounted', work / 'tree'
+        mounted.mkdir()
+        run('mount', '-o', 'loop,ro', payload, mounted)
+        try:
+            # With owners, rights and SELinux labels.
+            run('cp', '-a', '--preserve=all', mounted, tree)
+        finally:
+            run('umount', mounted)
+        for pattern in patterns:
+            found = list(tree.glob(pattern))
+            if not found:
+                raise SystemExit(f'{Path(apex).stem}: no {pattern}')
+            for path in found:
+                shutil.rmtree(path) if path.is_dir() and not path.is_symlink() else path.unlink()
+        if not any(os.listxattr(p, follow_symlinks=False) for p in tree.iterdir()):
+            raise SystemExit(f'{Path(apex).stem}: the labels got lost')
+        payload.unlink()
+        run(os.environ.get('MKFS_EROFS', 'mkfs.erofs'), '--quiet', '-zlz4hc,12', '-C65536', '-T1230768000', '--all-time', payload, tree)
+        return False
+
+    make(apex, edit, out, tools, work)
+
+
+def make(apex, edit, out, tools, work):
+    """edit() changes the file system in its place, and says whether its size has to be the same."""
     name, tool = Path(apex).stem, os.environ.get('BARQ_AVBTOOL', 'avbtool.py')
     shutil.rmtree(work, ignore_errors=True)
     work.mkdir(parents=True)
@@ -41,15 +82,10 @@ def change(apex, texts, out, tools, work):
     seal = run(sys.executable, '-I', tool, 'info_image', '--image', payload)
     salt = re.search(r'Salt:\s+([0-9a-f]+)', seal)[1]
     run(sys.executable, '-I', tool, 'erase_footer', '--image', payload)
-    data = payload.read_bytes()
-    for old, new in texts:
-        if old not in data or len(new) > len(old):
-            raise SystemExit(f'{name}: {data.count(old)} times {old!r}, {len(new)} for {len(old)} bytes')
-        data = data.replace(old, new.ljust(len(old), b'\0'))
-    payload.write_bytes(data)
+    is_same = edit(payload)
     run(sys.executable, '-I', tool, 'add_hashtree_footer', '--do_not_generate_fec', '--algorithm', 'SHA256_RSA4096',
         '--hash_algorithm', 'sha256', '--key', KEYS / f'{name}.pem', '--prop', f'apex.key:{name}', '--salt', salt, '--image', payload)
-    if payload.stat().st_size != size:
+    if is_same and payload.stat().st_size != size:
         raise SystemExit(f'{name}: the size changed')
     with zipfile.ZipFile(apex) as old, zipfile.ZipFile(work / 'new.apex', 'w') as new:
         for item in old.infolist():

@@ -40,6 +40,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import apexpatch  # noqa: E402
+import digits  # noqa: E402
 import leftovers  # noqa: E402
 import overlays  # noqa: E402
 from axml import Document  # noqa: E402
@@ -113,6 +114,8 @@ PROGRAMS = {
     'pc-disksd': 'system/system_ext/bin/pc-disksd', 'pc-mixer': 'system/vendor/bin/pc-mixer',
     'pc-gles-probe': 'system/vendor/bin/pc-gles-probe',
     'android.hardware.power-service.pc': 'system/vendor/bin/hw/android.hardware.power-service.pc',
+    # The test program behind "Speed of the systems" (apps/BarqApps/speed), for this processor and for ARM.
+    'barq-speed': 'system/system_ext/bin/barq-speed', 'barq-speed-arm64': 'system/system_ext/bin/barq-speed-arm64',
 }
 VENDOR_FILE = 'u:object_r:vendor_file:s0'
 # What the new files need in the SELinux tables. The compiled policy has no type for the last property's own.
@@ -348,6 +351,16 @@ THEME = 'Lcom/android/systemui/theme/ThemeOverlayController;'
 LANGUAGES = 'Lorg/lineageos/setupwizard/pc/backend/LanguageBackend;'
 LOCALES = 'Lcom/android/settings/localepicker/SystemLocalePickerFragment$SearchFilter;'
 STASH = f'{LAUNCHER}/taskbar/TaskbarStashController;'
+BAR, BAR_DRAG = f'{LAUNCHER}/taskbar/TaskbarView;', f'{LAUNCHER}/taskbar/TaskbarView$1;'
+ORDER, INFO = 'Lorg/barqos/launcher/TaskbarOrder;', f'{LAUNCHER}/model/data/ItemInfo;'
+CELLS = f'{LAUNCHER}/CellLayout;'
+RESIZE, EDGE = f'{LAUNCHER}/widget/resize/ResizeManager;', f'{LAUNCHER}/widget/resize/Edge;'
+# In v0, whether a page of the launcher (p0) runs from right to left. Its folders do, but count with the opposite themselves.
+IS_MIRRORED = f"""iget v0, p0, {CELLS}->mContainerType:I
+             if-nez v0, :as_it_is
+             iget-object v0, p0, {CELLS}->mShortcutsAndWidgets:{LAUNCHER}/ShortcutAndWidgetContainer;
+             invoke-virtual {{v0}}, {LAUNCHER}/ShortcutAndWidgetContainer;->invertLayoutHorizontally()Z
+             move-result v0"""
 SHARES = 'Lorg/lineageos/pcfiles/shares/ShareService;'
 START_FOREGROUND = 'invoke-virtual {p0, v0, p1, p2}, Landroid/app/Service;->startForeground(ILandroid/app/Notification;I)V'
 INSTALLER = 'Lorg/lineageos/pcinstaller'
@@ -627,7 +640,15 @@ LONGER = {
              """const-string v0, "GSK_RENDERER"
              const-string v1, "gl"
              invoke-interface {p0, v0, v1}, Ljava/util/Map;->put(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;
+             invoke-static {p0}, Lorg/barqos/wayland/Look;->add(Ljava/util/Map;)V
              return-object p0"""),
+            # packages/apps/PcWayland 0006: the look of the system for Windows and Mac programs as well.
+            ('Lorg/lineageos/pcwayland/SettingsSync;->onConfigurationChanged()V', '.registers 1', '.registers 2'),
+            ('Lorg/lineageos/pcwayland/SettingsSync;->onConfigurationChanged()V',
+             'invoke-direct {p0}, Lorg/lineageos/pcwayland/SettingsSync;->post()V',
+             'invoke-direct {p0}, Lorg/lineageos/pcwayland/SettingsSync;->post()V\n'
+             'iget-object v0, p0, Lorg/lineageos/pcwayland/SettingsSync;->context:Landroid/content/Context;\n'
+             'invoke-static {v0}, Lorg/barqos/wayland/Look;->changed(Landroid/content/Context;)V'),
             # packages/apps/PcWayland 0004: an installer for Windows has a picture in its title bar and in the taskbar.
             ('Lorg/lineageos/pcwayland/WindowActivity;->updateTaskDescription()V',
              'invoke-virtual {v2, v0}, Lorg/lineageos/pcwayland/AppCatalog;->bitmapForAppId(Ljava/lang/String;)Landroid/graphics/Bitmap;\n'
@@ -658,6 +679,10 @@ LONGER = {
             (None, 'Unable to load Lineage power menu actions', 'Unable to load the actions of the power menu'),
         ),
         'classes2.dex': (
+            # frameworks/base 0014: the date in the bar is made again from time to time: a change of the language can come before the
+            # texts have changed, and it stayed in the old one.
+            ('Lcom/android/systemui/statusbar/policy/VariableDateViewController$intentReceiver$1;->onReceive('
+             'Landroid/content/Context;Landroid/content/Intent;)V', 'if-nez v0, :cond_14', 'goto :cond_14'),
             # frameworks/base 0012: the tool for screenshots stays out of its own screenshots.
             ('Lcom/android/systemui/screencapture/record/largescreen/ui/viewmodel/PreCaptureViewModel;->hideUi()V',
              '.registers 3', '.registers 3\ninvoke-static {}, Lorg/barqos/systemui/Captures;->leaveOut()V'),
@@ -776,9 +801,46 @@ LONGER = {
              '.registers 3',
              f""".registers 3
              invoke-static {{p0}}, Lorg/barqos/launcher/DesktopIcons;->addInstaller({LAUNCHER}/Launcher;)V
+             invoke-static {{p0}}, Lorg/barqos/launcher/DesktopIcons;->speakTheLanguage({LAUNCHER}/Launcher;)V
              invoke-static {{p0}}, Lorg/barqos/launcher/MinimizeReceiver;->listen(Landroid/content/Context;)V"""),
+            # packages/apps/Launcher3 0005: in a language from right to left the icons of the desktop begin at the right, and go back
+            # to the left with a language from left to right. The launcher knows that for its folders already; the desktop's pages
+            # (container 0) now ask for it, and what turns their places into pixels and back follows.
+            (f'{CELLS}-><init>(Landroid/content/Context;Landroid/util/AttributeSet;I)V',
+             f'iput-object v6, p0, {CELLS}->mShortcutsAndWidgets:{LAUNCHER}/ShortcutAndWidgetContainer;',
+             f"""iput-object v6, p0, {CELLS}->mShortcutsAndWidgets:{LAUNCHER}/ShortcutAndWidgetContainer;
+             if-nez p2, :not_desktop
+             const/4 p2, 0x1
+             iput-boolean p2, v6, {LAUNCHER}/ShortcutAndWidgetContainer;->mInvertIfRtl:Z
+             :not_desktop"""),
+            (f'{CELLS}->cellToRect(IIIILandroid/graphics/Rect;)V',
+             '.registers 11',
+             f""".registers 11
+             {IS_MIRRORED}
+             if-eqz v0, :as_it_is
+             iget v0, p0, {CELLS}->mCountX:I
+             sub-int/2addr v0, p1
+             sub-int p1, v0, p3
+             :as_it_is"""),
+            (f'{CELLS}->pointToCellExact(II[I)V',
+             '.registers 8',
+             f""".registers 8
+             {IS_MIRRORED}
+             if-eqz v0, :as_it_is
+             invoke-virtual {{p0}}, Landroid/view/ViewGroup;->getWidth()I
+             move-result v0
+             sub-int p1, v0, p1
+             :as_it_is"""),
         ),
         'classes2.dex': (
+            # frameworks/libs/systemui 0002: the day on the calendar's icon in the digits of the system.
+            (f'{LAUNCHER}/icons/IconProvider;->loadCalendarDrawable(I{LAUNCHER}/icons/IconProvider$ThemeData;)Landroid/graphics/drawable/Drawable;',
+             'invoke-virtual {v0, p0, p1, v1}, Landroid/content/res/Resources;->getDrawableForDensity(IILandroid/content/res/Resources$Theme;)'
+             'Landroid/graphics/drawable/Drawable;\nmove-result-object p0',
+             'invoke-virtual {v0, p0, p1, v1}, Landroid/content/res/Resources;->getDrawableForDensity(IILandroid/content/res/Resources$Theme;)'
+             'Landroid/graphics/drawable/Drawable;\nmove-result-object p0\n'
+             'invoke-static {p0}, Lorg/barqos/launcher/Day;->withDigits(Landroid/graphics/drawable/Drawable;)Landroid/graphics/drawable/Drawable;\n'
+             'move-result-object p0'),
             OWN_SWITCH,
             # The first icons of a new desktop stay.
             (f'{LAUNCHER}/model/LoaderTask;->loadWorkspaceImpl(Ljava/util/List;Ljava/lang/String;{LAUNCHER}/model/LoaderMemoryLogger;'
@@ -819,6 +881,85 @@ LONGER = {
              new-instance v0, Landroid/app/ActivityManager$TaskDescription;
              invoke-direct {v0}, Landroid/app/ActivityManager$TaskDescription;-><init>()V
              :has_icon"""),
+            # The left edge of a widget on a mirrored desktop is the end of its row, so pulling at it makes it longer there.
+            (f'{RESIZE}->resizeWidgetIfNeeded({EDGE}{EDGE}IIZ)V',
+             '.registers 35',
+             f""".registers 35
+             move-object/from16 v0, p0
+             iget-object v0, v0, {RESIZE}->cellLayout:{CELLS}
+             invoke-virtual {{v0}}, {CELLS}->getShortcutsAndWidgets(){LAUNCHER}/ShortcutAndWidgetContainer;
+             move-result-object v0
+             invoke-virtual {{v0}}, {LAUNCHER}/ShortcutAndWidgetContainer;->invertLayoutHorizontally()Z
+             move-result v0
+             if-eqz v0, :as_it_is
+             move/from16 v0, p3
+             neg-int v0, v0
+             move/from16 p3, v0
+             move-object/from16 v0, p1
+             sget-object v1, {EDGE}->Left:{EDGE}
+             sget-object v2, {EDGE}->Right:{EDGE}
+             if-ne v0, v1, :not_left
+             move-object/from16 p1, v2
+             goto :as_it_is
+             :not_left
+             if-ne v0, v2, :as_it_is
+             move-object/from16 p1, v1
+             :as_it_is"""),
+            (f'{RESIZE}->canExpandInDirection(II)Z',
+             '.registers 10',
+             f""".registers 10
+             iget-object v0, p0, {RESIZE}->cellLayout:{CELLS}
+             invoke-virtual {{v0}}, {CELLS}->getShortcutsAndWidgets(){LAUNCHER}/ShortcutAndWidgetContainer;
+             move-result-object v0
+             invoke-virtual {{v0}}, {LAUNCHER}/ShortcutAndWidgetContainer;->invertLayoutHorizontally()Z
+             move-result v0
+             if-eqz v0, :as_it_is
+             neg-int p1, p1
+             :as_it_is"""),
+            # packages/apps/Launcher3 0006: the same order for the pinned apps of the taskbar, the first is beside the Start button.
+            (f'{BAR}->updateItems([{INFO}Ljava/util/List;Ljava/util/List;Z)V',
+             f'check-cast p1, [{INFO}',
+             f"""check-cast p1, [{INFO}
+             iget-boolean v0, p0, {BAR}->mIsRtl:Z
+             invoke-static {{p1, v0}}, {ORDER}->ofViews([{INFO}Z)[{INFO}
+             move-result-object p1"""),
+            (f'{BAR}->updateHotseatItems([{INFO}Z)V',
+             f'invoke-virtual {{v9, v5}}, {LAUNCHER}/taskbar/TaskbarOverflowView;->setItems(Ljava/util/List;)V',
+             f"""iget-boolean v11, v0, {BAR}->mIsRtl:Z
+             invoke-static {{v5, v11}}, {ORDER}->ofMenu(Ljava/util/List;Z)Ljava/util/List;
+             move-result-object v5
+             invoke-virtual {{v9, v5}}, {LAUNCHER}/taskbar/TaskbarOverflowView;->setItems(Ljava/util/List;)V"""),
+            (f'{BAR}->rearrangeItemsForDrag()V',
+             '.registers 6',
+             f""".registers 6
+             iget-boolean v0, p0, {BAR}->mIsRtl:Z
+             if-eqz v0, :as_it_is
+             return-void
+             :as_it_is"""),
+            (f'{BAR_DRAG}->calculateGhostViewIndex(I)I',
+             f"""invoke-static {{v0}}, {BAR}->-$$Nest$fgetmIsRtl({BAR})Z
+             move-result v0
+             const/4 v1, -0x1""",
+             f"""invoke-static {{v0}}, {BAR}->-$$Nest$fgetmIsRtl({BAR})Z
+             move-result v0
+             const/4 v1, -0x1
+             if-eqz v0, :as_it_is
+             move v0, v1
+             goto :mirrored
+             :as_it_is"""),
+            (f'{BAR_DRAG}->calculateGhostViewIndex(I)I',
+             'if-ne v0, v1, :cond_2b', ':mirrored\nif-ne v0, v1, :cond_2b'),
+            (f'{BAR_DRAG}->calculateDropIndexInContainer(II)I',
+             '.registers 8',
+             f""".registers 8
+             iget-object v0, p0, {BAR_DRAG}->this$0:{BAR}
+             invoke-static {{v0}}, {BAR}->-$$Nest$fgetmIsRtl({BAR})Z
+             move-result v1
+             if-eqz v1, :as_it_is
+             invoke-static {{v0, p1, p2}}, {ORDER}->childAt(Landroid/view/ViewGroup;II)I
+             move-result v0
+             return v0
+             :as_it_is"""),
             # A bar that is made again while a window is open says that it is there.
             (f'{STASH}->init({LAUNCHER}/taskbar/TaskbarControllers;Z{LAUNCHER}/taskbar/TaskbarSharedState;)V',
              f"""move-result p1
@@ -847,6 +988,11 @@ LONGER = {
              """invoke-static {v0}, Lorg/barqos/setup/Languages;->arrange(Ljava/util/List;)Ljava/util/List;
              move-result-object v0
              return-object v0"""),
+            # The language is the chosen one with either kind of digits (ar-EG-u-nu-latn).
+            (f'{LANGUAGES}->readCurrentTag()Ljava/lang/String;',
+             'invoke-static {}, Ljava/util/Locale;->getDefault()Ljava/util/Locale;\nmove-result-object p0',
+             'invoke-static {}, Ljava/util/Locale;->getDefault()Ljava/util/Locale;\nmove-result-object p0\n'
+             'invoke-virtual {p0}, Ljava/util/Locale;->stripExtensions()Ljava/util/Locale;\nmove-result-object p0'),
             (f'{SETUP}/backend/GoogleAppsBackend;->installIntent()Landroid/content/Intent;',
              'const-string v0, "org.lineageos.pcinstaller"', 'const-string v0, "org.barqos.apps"'),
             # packages/apps/SetupWizard 0004: no switch for statistics, which would go to the makers of the base.
@@ -1066,7 +1212,13 @@ def newer(image, tree, built):
         image.put(target, tree / 'device/pc/pc_x86_64/rootdir' / name, *(0o755, VENDOR_FILE) if new else ())
     for name, target in PROGRAMS.items():
         new = not image.path(target).exists()
-        image.put(target, built / name, *(0o755, VENDOR_FILE) if new else ())
+        image.put(target, built / name, *(0o755, VENDOR_FILE if target.startswith('system/vendor/') else SYSTEM_FILE) if new else ())
+    # The shape of numbers in every text (barq_vendor_pc_ui/digits).
+    for folder in 'lib64', 'lib':
+        library = image.path(f'system/{folder}/libminikin.so')
+        label = os.getxattr(library, LABEL).rstrip(b'\0').decode()
+        image.put(f'system/{folder}/{digits.LIBRARY.decode()}', built / f'libbarqdigits-{folder}.so', 0o644, label)
+        image.put(f'system/{folder}/libminikin.so', digits.patch(library.read_bytes()))
     for kind, lines in CONTEXTS.items():
         name = f'system/vendor/etc/selinux/vendor_{kind}_contexts'
         image.put(name, image.path(name).read_bytes().rstrip() + b'\n' + lines.encode())
@@ -1191,6 +1343,21 @@ def unpack_modules(image):
             data = z.read('original_apex')
         packed.unlink()
         image.put(f'system/apex/{packed.stem}.apex', data)
+
+
+# Android's own virtual machine and its terminal: a system for phones without containers. Here Ubuntu runs without a machine of its own
+# (the Terminal, the App center), and nothing else starts one. The module's libraries stay, since others count on them.
+VIRTUAL_MACHINE = ('etc/fs/microdroid.img', 'etc/fs/microdroid_kernel', 'etc/microdroid_initrd_*.img', 'etc/u-boot.rom', 'bin/crosvm',
+                   'bin/early_virtmgr', 'priv-app/VmTerminalApp@*')
+
+
+def virtual_machine(image):
+    say('Leaving out the unused virtual machine')
+    name = 'system/apex/com.android.virt.apex'
+    new, before = image.work / Path(name).name, image.path(name).stat().st_size
+    apexpatch.leave_out(image.path(name), VIRTUAL_MACHINE, new, overlays.build_tools(), image.work / 'apex')
+    image.put(name, new)
+    print(f'   {(before - new.stat().st_size) >> 20} MB less')
 
 
 def crash_reports(image):
@@ -1502,6 +1669,8 @@ def code(image, apps, tree):
     # Windows and Linux apps: ours alone, compiled like the other.
     sign(tools, apps / 'BarqApps.apk', work / 'BarqApps.apk', 'platform')
     image.put(OWN_APP, work / 'BarqApps.apk')
+    listens = 'initial-package-stopped-states-org.barqos.apps.xml'
+    image.put(f'system/product/etc/sysconfig/{listens}', UI / 'apps/BarqApps' / listens)
     changed[OWN_APP] = 'speed', f'{OLD_LINK_FILES}/CapivaConnect.apk'
     for name in changed:
         # Made for the old file, and only read when fs-verity is turned on for it.
@@ -1691,6 +1860,7 @@ def main():
         firmware(image)
         arm_libraries(image)
         unpack_modules(image)
+        virtual_machine(image)
         crash_reports(image)
         properties(image, a.stamp)
         looks(image)

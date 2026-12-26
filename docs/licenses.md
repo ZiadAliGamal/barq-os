@@ -26,16 +26,26 @@ base system's release of 24 December 2026 (20261224-0800) and the fixes its make
 | Firmware for graphics, Wi-Fi, sound and processors | may be handed on as it is, each under its maker's terms | [linux-firmware](https://gitlab.com/kernel-firmware/linux-firmware), [Intel's microcode](https://github.com/intel/Intel-Linux-Processor-Microcode-Data-Files). The texts are in the system: `/product/etc/barq/licenses` |
 | Digitalis, which runs apps made for ARM processors (built on Android's Berberis) | Apache-2.0 | [digitalis-prebuilts](https://github.com/DigitalisX64/digitalis-prebuilts): the release `android17-2026-11-23-5d66dd11`, whose `SOURCES.json` names the commit of every part |
 | App center (Barq Apps) | Apache-2.0 | [its folder](https://github.com/ZiadAliGamal/barq_vendor_pc_ui/tree/main/apps/BarqApps) |
-| Five changed libraries of Wine 11.0 in the App center, for programs in Arabic | LGPL-2.1-or-later | [Wine's source](https://dl.winehq.org/wine/source/11.0/wine-11.0.tar.xz) with [our changes and the way to build them](https://github.com/ZiadAliGamal/barq_vendor_pc_ui/tree/main/apps/BarqApps/mended) |
+| Five changed libraries of Wine 11.0 in the App center | LGPL-2.1-or-later | [Wine's source](https://dl.winehq.org/wine/source/11.0/wine-11.0.tar.xz) with [our changes and the way to build them](https://github.com/ZiadAliGamal/barq_vendor_pc_ui/tree/main/apps/BarqApps/mended) |
 | XZ for Java, in the App center | 0BSD | [xz-java](https://github.com/tukaani-project/xz-java) |
 | Jetpack Compose and Kotlin, in our apps | Apache-2.0 | [AndroidX](https://android.googlesource.com/platform/frameworks/support), [Kotlin](https://github.com/JetBrains/kotlin) |
+| Three small libraries for Mac programs in the App center | Apache-2.0 | [ours](https://github.com/ZiadAliGamal/barq_vendor_pc_ui/tree/main/apps/BarqApps/mended/mac) |
+| minih264, the video encoder in the test program for the speed of the systems | public domain (CC0) | [minih264](https://github.com/lieff/minih264), and [its copy](https://github.com/ZiadAliGamal/barq_vendor_pc_ui/tree/main/apps/BarqApps/speed) |
+| Translations into 80 languages | Apache-2.0; those that people made for Android and ChromeOS under their licenses, Apache-2.0 and BSD-3-Clause | [the overlays](https://github.com/ZiadAliGamal/barq_vendor_pc_ui/tree/main/overlay) |
 | Google Sans | SIL Open Font License | text in the system: `/product/etc/barq/licenses` |
 | Material Symbols, the glyphs of the icons | Apache-2.0 | [material-design-icons](https://github.com/google/material-design-icons) |
 
 The App center downloads more when somebody turns it on. This is not in the ISO, and comes from its makers under their terms: Google's
 services and the Play Store; Ubuntu; for Windows programs [Wine](https://www.winehq.org), Wine Mono and Wine Gecko, Microsoft's libraries for
 Visual C++ and DirectX, [DXVK](https://github.com/doitsujin/dxvk) and [vkd3d-proton](https://github.com/HansKristian-Work/vkd3d-proton) for
-games, [Darling](https://github.com/darlinghq/darling) (GPL-3.0) for Mac programs, and the fonts [Selawik](https://github.com/microsoft/Selawik), [Fluent icons of Uno](https://github.com/unoplatform/uno.fonts) and Noto.
+games, [Darling](https://github.com/darlinghq/darling) (GPL-3.0) for Mac programs, and the fonts [Selawik](https://github.com/microsoft/Selawik), [Fluent icons of Uno](https://github.com/unoplatform/uno.fonts), Ubuntu, Inter,
+Carlito, Caladea and Noto. Microsoft's own fonts for the web only come when somebody asks for them on the page Fonts, in the
+[packages that Microsoft made](https://corefonts.sourceforge.net) and under its license.
+
+The texts that no person had translated were translated with models of [HPLT](https://huggingface.co/HPLT) and
+[OPUS-MT](https://github.com/Helsinki-NLP/Opus-MT) (CC-BY-4.0), taught with the translations of Android and ChromeOS. The models are not in
+the ISO. The programs of the App center for Windows and Mac are compiled with [Zig](https://ziglang.org), of which nothing is in the ISO
+either.
 
 If a link here is dead or something is missing, open an [issue](https://github.com/ZiadAliGamal/barq-os/issues) and we will give
 you the source.
