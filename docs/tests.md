@@ -7,13 +7,15 @@ computer yet.
 |---|---|
 | Start from the medium, installation on an empty disk, first setup in Arabic, restarts | Works |
 | Start menu with UEFI, with Secure Boot and with BIOS | Works; the signed chain passes its checks |
+| A computer without 3D graphics | The desktop works, slowly |
 | Languages, switched while the system runs | The whole layout turns with Arabic, the icons of the desktop too, and back with English and Turkish. Icons can be dragged from both sides |
 | Number style | Asked when Arabic was chosen. Every number on the screen followed, the clock, the lists and the calendar's icon too, both ways |
 | Dark theme | An Ubuntu program changed while it was open. Windows programs did so in the same Ubuntu outside of the system, with another color too; the Mac version of qBittorrent opened dark, TextEdit only in part |
 | Barq Connect between the phone app and the PC | Pairing, touchpad, keyboard, files and text work. The app begins in English and asks about the computer's language |
-| Video | Not in this virtual computer: its graphics card (QEMU's virtio with OpenGL) cannot show video pictures, and the screen turns black |
+| Video | Not confirmed. With OpenGL, the graphics card of this virtual computer (QEMU's virtio) cannot show video pictures, and the screen turns black. Without it, Gallery opened the file and its length, but the computer was too slow for a picture |
 | Google Play from the App center or the first setup | Installs and opens up to Google's sign-in, and can be removed again. The sign-in itself was not tried |
 | A large game for Android | SuperTuxKart opens up to its menu; no race was driven |
+| PUBG MOBILE 4.7.0, made only for ARM | Installs and opens up to "Starting PUBG MOBILE...", where it stayed for a quarter of an hour without a crash. This computer's way to the internet is restricted, and the game needs its servers, so nothing is known about what comes after that, its cheat protection included |
 | Speed of the systems | Measures Android and ARM in the system. Its programs for Ubuntu, Windows and Mac ran in the same Ubuntu outside of it |
 | Apps made only for 64-bit ARM | A queens game, TIC-80 and a Quran app run |
 | Ubuntu programs | Geany, with Arabic from right to left |
