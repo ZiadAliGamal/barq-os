@@ -1,0 +1,24 @@
+# Where Barq OS is built. The base's tools expect Fedora 45 (GRUB modules for both boot modes, LLVM 22 for Mesa's
+# shader compiler, linux-firmware split into packages), so the build runs in a Fedora container on any host.
+# scripts/build_barq_iso_vm.sh builds and uses it.
+FROM registry.fedoraproject.org/fedora:45
+
+RUN dnf -y install --setopt=install_weak_deps=False --nodocs \
+        # Android and its kernel
+        bc bison bzip2 cpio curl diffutils dwarves elfutils-libelf-devel file findutils flex fontconfig freetype \
+        gcc gcc-c++ git git-lfs glibc-devel glibc-static gnupg2 hostname libxcrypt-compat lz4 make ncurses-compat-libs \
+        ncurses-devel openssl openssl-devel patch perl perl-Digest-SHA procps-ng python3 python3-numpy python3-packaging \
+        python3-pillow python3-pyyaml repo rsync tar unzip util-linux which xz zip zlib-devel zstd \
+        # Mesa: shader compilers that run on the host, Rust for NVIDIA's Vulkan driver
+        clang22-devel cmake expat-devel glslang libclc22-devel libclc22-spirv libdrm-devel libzstd-devel llvm22-devel \
+        meson ninja-build python3-mako rustup spirv-llvm-translator22-devel spirv-tools spirv-tools-devel \
+        # The ISO: boot loaders, signing, file systems
+        dosfstools e2fsprogs erofs-utils grub2-efi-x64-modules grub2-pc-modules grub2-tools grub2-tools-extra kmod mtools \
+        rpm sbsigntools xorriso \
+        # Firmware that goes into the image (kernel/stage_firmware.sh copies /lib/firmware)
+        alsa-firmware alsa-sof-firmware amd-gpu-firmware amd-ucode-firmware atheros-firmware b43-openfwwf \
+        brcmfmac-firmware cirrus-audio-firmware intel-audio-firmware intel-gpu-firmware intel-vsc-firmware \
+        iwlbluetooth-firmware iwlegacy-firmware iwlwifi-dvm-firmware iwlwifi-mld-firmware iwlwifi-mvm-firmware \
+        libertas-firmware linux-firmware mediatek-firmware mt7xxx-firmware nvidia-gpu-firmware nxpwireless-firmware \
+        qcom-wwan-firmware realtek-firmware tiwilink-firmware wireless-regdb \
+    && dnf clean all

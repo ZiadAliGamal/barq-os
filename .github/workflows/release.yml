@@ -1,0 +1,83 @@
+# Builds the ISO and puts it in the releases of this repository. It runs only when somebody starts it by hand:
+# Actions > Release the ISO > Run workflow. docs/release.md has the one thing to set up first.
+name: Release the ISO
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency: release
+
+jobs:
+  iso:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 300
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - name: The signing key
+        env:
+          KEY: ${{ secrets.BARQ_SECUREBOOT_KEY }}
+        run: |
+          if ! grep -q "PRIVATE KEY" <<< "$KEY"; then
+            echo "::error::Add the secret BARQ_SECUREBOOT_KEY first: docs/release.md"
+            exit 1
+          fi
+          mkdir -m 700 "$HOME/barq-keys"
+          cd "$HOME/barq-keys"
+          umask 077
+          printf '%s\n' "$KEY" | tr -d '\r' > pc-secureboot.pem
+          openssl pkey -in pc-secureboot.pem -out pc-secureboot.key
+          openssl x509 -in pc-secureboot.pem -out pc-secureboot.crt
+          openssl x509 -in pc-secureboot.pem -outform DER -out pc-secureboot.der
+          cmp <(openssl pkey -in pc-secureboot.key -pubout) <(openssl x509 -in pc-secureboot.crt -noout -pubkey)
+
+      - name: The sources
+        run: |
+          owner=https://github.com/$GITHUB_REPOSITORY_OWNER
+          git clone -q "https://github.com/$GITHUB_REPOSITORY" .
+          git checkout -q "$GITHUB_SHA"
+          for project in barq_device_pc_x86_64 barq_vendor_pc_ui barq_connect_android; do
+            git clone -q --depth 1 "$owner/$project"
+          done
+
+      - name: Room and tools
+        run: |
+          sudo rm -rf /usr/share/dotnet /opt/ghc /usr/local/.ghcup /opt/hostedtoolcache/CodeQL /usr/share/swift
+          sudo apt-get -qq update
+          sudo apt-get -qq install -y "linux-modules-extra-$(uname -r)" autoconf automake libtool pkg-config \
+            liblz4-dev liblzma-dev libzstd-dev uuid-dev zlib1g-dev python3-pil python3-numpy python3-cryptography zstd >/dev/null
+          sdkmanager=$(ls "$ANDROID_HOME"/cmdline-tools/*/bin/sdkmanager | head -1)
+          yes | "$sdkmanager" --licenses >/dev/null || true
+          "$sdkmanager" "build-tools;37.0.0" "platforms;android-37.0" "ndk;29.0.14206865" >/dev/null
+          df -h / /mnt
+
+      - name: The ISO
+        run: |
+          work=/mnt/barq
+          if (($(df --output=avail / | tail -1) > $(df --output=avail /mnt | tail -1))); then work=/barq; fi
+          echo "WORK=$work" >> "$GITHUB_ENV"
+          sudo -E env "PATH=$JAVA_HOME_21_X64/bin:$PATH" JAVA_HOME="$JAVA_HOME_21_X64" BARQ_KEYS="$HOME/barq-keys" \
+            scripts/image/build.sh --work "$work"
+
+      - name: The release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cd "$WORK/dist"
+          iso=$(ls BarqOS-*.iso)
+          if (($(stat -c %s "$iso") >= 2147483648)); then
+            echo "::error::$iso is larger than a file of a release may be"
+            exit 1
+          fi
+          name=${iso#BarqOS-}
+          tag=v${name%-x86_64.iso}
+          gh release create "$tag" "$iso" "$iso.sha256" --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" \
+            --title "Barq OS ${tag#v}" --notes-file "$GITHUB_WORKSPACE/docs/release-notes.md"
+
+      - name: The key goes
+        if: always()
+        run: rm -rf "$HOME/barq-keys"

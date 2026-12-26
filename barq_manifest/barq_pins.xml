@@ -1,0 +1,53 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Written by update_pins.py: the commits of the base system that this version of Barq OS is made for. -->
+<manifest>
+  <extend-project name="android_external_drm_hwcomposer" revision="87a26f5c30c5f4a209cf4e91553fc91bedda616d" />
+  <extend-project name="android_external_minigbm" revision="786fccf1fc3d6d77e9c7dd17b86a35b44505b107" />
+  <extend-project name="android_glodroid_aospext" revision="cd9dda47d9445f1601b4789a7e11ec98ea27aa3a" />
+  <extend-project name="android_frameworks_base" revision="77a6539d1fff000c16e3de96e211d368e89d707b" />
+  <extend-project name="android_packages_modules_Connectivity" revision="64c899356437f19a4da3038cf43f6c65c91efb7d" />
+  <extend-project name="android_frameworks_native" revision="75fd9e3f8f66c916d03abb607e9145cac3ba338f" />
+  <extend-project name="android_packages_apps_Recorder" revision="ec2a1d5e8a474bfce10c5948e2a1aa662f166dd0" />
+  <extend-project name="android_packages_apps_Launcher3" revision="23a13d33af7cf8f2a466ad2321414bb22774f81b" />
+  <extend-project name="android_vendor_pc_ui" revision="0c74e6155f71b2ffba5685b388f27ab4c2565b00" />
+  <extend-project name="android_packages_apps_PcInstaller" revision="9b0b68c2a366874e990db9b365fee2a7d280c6d7" />
+  <extend-project name="android_packages_apps_PcClocks" revision="81bd2de874693c1d4dc914585b6019b0045257ac" />
+  <extend-project name="android_packages_apps_PcTaskManager" revision="dfaa229ee9393b41b58dfe661435372752f07df5" />
+  <extend-project name="android_packages_apps_PcDiagnostics" revision="7a21a37013b0263df2bf9d5828a2dcd3c1521a71" />
+  <extend-project name="android_packages_apps_PcKeyMapper" revision="35923ca23be214f9381c6b84f1e95d4913ea9512" />
+  <extend-project name="android_packages_apps_PcTextEditor" revision="16317f22557e68b9a973011730fe5d09f9b72c0d" />
+  <extend-project name="android_packages_apps_PcViewer" revision="a23cc2ba8030ebd4ebf2f4abee560b33088c146d" />
+  <extend-project name="android_packages_apps_PcFiles" revision="833b42ac9e95c2cd547de6ad8216799976a55415" />
+  <extend-project name="android_packages_apps_CapivaConnect" revision="eea100f29d52ea552d623993407d3446a99e3960" />
+  <extend-project name="android_packages_apps_PcPrint" revision="bd0a60e478c6390bbe4830c0b7ce7c960ebae12b" />
+  <extend-project name="android_packages_apps_PcDisks" revision="77e98584ff0ecd10aa1bbca358d671b2ac758167" />
+  <extend-project name="android_packages_apps_PcAdBlock" revision="9fb08942b90cd7cdc3b56bf873bb90c44df60707" />
+  <extend-project name="android_packages_apps_PcRoot" revision="9d0bf5aeb3d1a7133dd74381a12a1670cf06026d" />
+  <extend-project name="android_packages_apps_PcNetwork" revision="6de4da98a552655bb5b40b1505a822dd51c3dea2" />
+  <extend-project name="android_packages_apps_PcClipboard" revision="bbcbb8148244eef91a54d47a697c925e6f93921f" />
+  <extend-project name="android_packages_apps_PcLogin" revision="95d22b47ffddd970532deec03f5622491b1bf6eb" />
+  <extend-project name="jsch" revision="deb8bba822f33bbd05767bc304de4053341e68e5" />
+  <extend-project name="commons-net" revision="7330847a03742da29a70cd8a573db8208fd5a986" />
+  <extend-project name="android_packages_apps_PcTerminal" revision="e9d923de63ac99aaec6b9388b3d8dba6245b2fea" />
+  <extend-project name="linux-surface" revision="3c4b467134a90e07f8e444762bac0bf4be1d315e" />
+  <extend-project name="iptsd" revision="555f6c3d276aceeb64639e1a0cc2a5a58a817104" />
+  <extend-project name="SamsungGalaxyBook12" revision="2e9bb798bcf31ce9fdb67f88d2ba616223c61fe3" />
+  <extend-project name="broadcom-wl-linux-mainline" revision="551efcd6c36acf0336c7c31a00c7b3301f4a5fab" />
+  <extend-project name="KernelSU" revision="a6c89f642da8e697d5435938daf46a48c8afa8d6" />
+  <extend-project name="android_packages_apps_PcWayland" revision="e3dbe284792b90abf0c2454eb0f4d02edf25f362" />
+  <extend-project name="android_packages_apps_PcGames" revision="361ae9a1da9f7016e8ffe4edcb81d28df7750feb" />
+  <extend-project name="android_packages_apps_PcRemote" revision="ed8172cdb022027a7a91dbb2da1057b0c4154a73" />
+  <extend-project name="FreeRDP" revision="eac4633680b6305023ec3bb398f2afc0a8b731bd" />
+  <extend-project name="android_packages_apps_SetupWizard" revision="352019462a5fbcb48addd1b469dc3bbdcbdd8645" />
+  <extend-project name="android_device_pc_x86_64" revision="e11761b11a2e7ef48f5c4dd1353dec30c4393642" />
+  <extend-project name="android_packages_apps_Settings" revision="5d09d83a5513a403cc41cbbd14927187deca2a17" />
+  <extend-project name="android_packages_modules_adb" revision="af74a8a4cd8299746907e4a5df7051e5c77a6a1f" />
+  <extend-project name="android_system_logging" revision="cc82e9477c4fa532b422578d2a92335346e8cd7d" />
+  <extend-project name="android_external_intel-vaapi-driver" revision="48fbae2f64e3aea9c54ef41b75e4c8c6e442f158" />
+  <extend-project name="android_system_cros-codecs" revision="0fe43e6cfed5963923eeee54bdb8b10332ad7bd3" />
+  <extend-project name="android_external_rust_cros-libva" revision="eba9dd4c30898ecb4ba1bee96832f5fe70cd4244" />
+  <extend-project name="android_external_mesa3d" revision="5ba00acdfc282abf886ea6b6da9f40c31c278094" />
+  <extend-project name="android_frameworks_av" revision="5a6899f6bc88531f5d77987969e676ccd22643d5" />
+  <extend-project name="android_hardware_interfaces" revision="b25125688018a685b128553c866f7538e02ab4fb" />
+  <extend-project name="android_packages_modules_Wifi" revision="fb7a97e6f9876756b169df8132b1ac532d7092b5" />
+</manifest>

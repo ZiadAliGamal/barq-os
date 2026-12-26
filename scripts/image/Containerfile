@@ -1,0 +1,9 @@
+# The tools that make Barq OS' ISO out of a finished system image: Fedora 45's GRUB for both boot modes (with the Secure Boot
+# fixes that its SBAT line promises), signing and disk tools. scripts/image/build.sh builds it.
+FROM registry.fedoraproject.org/fedora:45
+
+RUN dnf -y install --setopt=install_weak_deps=False --nodocs \
+        cpio dosfstools e2fsprogs erofs-utils gcc gcc-c++ glibc-static grub2-efi-x64-modules grub2-pc-modules grub2-tools \
+        grub2-tools-extra kmod libpng-static libstdc++-static mtools openssl python3 python3-numpy python3-pillow rpm \
+        sbsigntools xorriso zlib-ng-compat-static zstd \
+    && dnf clean all

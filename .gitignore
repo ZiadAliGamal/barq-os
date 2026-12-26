@@ -1,0 +1,42 @@
+# Built things, images and archives. Barq OS is published as source only.
+out/
+work/
+dist/
+*.img
+*.iso
+*.tar*
+*.zip
+*.apk
+*.aab
+
+# Files that are not ours to publish.
+vendor/proprietary/
+**/libhoudini*
+**/libndk_translation*
+
+# Keys and access tokens.
+*.key
+*.pem
+*.pk8
+*.jks
+*.keystore
+github.properties
+local.properties
+.env
+
+# Caches.
+.gradle/
+build/
+.kotlin/
+.ccache/
+.idea/
+*.iml
+__pycache__/
+.DS_Store
+
+# Repositories of their own, side by side in this folder.
+/barq_device_pc_x86_64/
+/barq_vendor_pc_ui/
+/barq_desktop_launcher/
+/barq_connect_android/
+/barq_updates/

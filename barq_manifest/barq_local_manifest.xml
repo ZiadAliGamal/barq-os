@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Barq OS: our projects, on top of the base system.
+
+     repo reads .repo/local_manifests/*.xml in name order, and each of the three builds on the one before:
+
+       10-base.xml       device/pc/pc_x86_64/local_manifest.xml of the base, unchanged
+       20-barq.xml       this file
+       30-barq-pins.xml  barq_pins.xml: the commits of the base this version of Barq OS was made for
+
+     scripts/build_barq_iso_vm.sh puts them there. Only source code comes from here. Firmware, Chromium, microcode and
+     an ARM translator are fetched on the builder's machine, and nothing proprietary has a line in this file. -->
+<manifest>
+  <remote name="barq" fetch="https://github.com/ZiadAliGamal" revision="main" />
+
+  <!-- The product: lunch lineage_barq_x86_64-cp2a-userdebug. Patches, GRUB theme, ARM bridge choice. -->
+  <project path="device/barq/barq_x86_64" name="barq_device_pc_x86_64" remote="barq" />
+  <!-- The look: overlays, boot animation, branding. -->
+  <project path="vendor/barq/ui" name="barq_vendor_pc_ui" remote="barq" />
+
+  <!-- The computer's side of Barq Connect. The phone's (barq_connect_android) is a Gradle app with a build of its own. -->
+  <extend-project name="android_packages_apps_CapivaConnect" dest-path="packages/apps/BarqConnect" />
+</manifest>

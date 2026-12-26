@@ -1,0 +1,87 @@
+# Installing Barq OS
+
+[العربية](install.ar.md)
+
+## Before you start
+
+- A 64-bit Intel or AMD computer with SSE4.2 (about every PC from 2011 on) and at least 4 GB of RAM; 8 GB is better.
+- A USB stick of 4 GB or more. **Everything on it is erased.**
+- **This is an alpha.** Try it from the stick first, without installing, and back up your files before you install it on a disk.
+
+## 1. Download
+
+Get `BarqOS-….iso` from the [releases](https://github.com/ZiadAliGamal/barq-os/releases/latest). To check it, compare its
+SHA-256 with the `.sha256` file beside it: `Get-FileHash` in PowerShell, `sha256sum` on Linux, `shasum -a 256` on a Mac.
+
+## 2. Write it to the stick
+
+- **[Rufus](https://rufus.ie) (Windows):** pick the stick and the file, press Start, and choose **DD Image mode** when it asks.
+- **[balenaEtcher](https://etcher.balena.io)** (Windows, Mac, Linux): pick the file, then the stick, then Flash.
+- **[Ventoy](https://www.ventoy.net):** copy the ISO to the stick like any file. Of the three, only this one lets the menu's
+  "keep data on the USB stick" entry work.
+
+## 3. Start from the stick
+
+Restart, open the computer's boot menu (often F12, F9, F11 or Esc while the maker's logo shows) and pick the stick.
+
+**A blue screen (MokManager)** means that Secure Boot is on. Each computer needs this once:
+
+1. Press Enter, then any key within 10 seconds, and choose **Enroll key from disk**.
+2. Choose **BARQ_OS** and the file **ENROLL_THIS_KEY_IN_MOKMANAGER.der**.
+3. Choose **Continue**, **Yes** and **Reboot**.
+
+Or turn Secure Boot off in the firmware's settings.
+
+Pick **Barq OS** in the menu. The first start takes a few minutes. If the screen stays black, try the safe graphics entry of
+the same menu.
+
+Started like this, everything is kept in memory and gone when the computer turns off. Nothing is written to its disk.
+
+## 4. Install
+
+Open **Install Barq OS** on the desktop.
+
+- It goes into a **folder** on a partition you already have (NTFS, ext4 and others). Windows and your files stay where they are.
+  It can also use free space or a whole disk.
+- **A whole disk is erased completely.** Check its name and size before you confirm.
+- On a Windows partition: turn off Fast Startup in Windows and shut it down fully first.
+- Afterwards a menu lets you choose Barq OS or Windows when the computer starts.
+
+If the clocks of the two systems differ: **Settings > System > Date & time > Hardware clock in local time**.
+
+## 5. Link your phone
+
+Install [Barq Connect](https://github.com/ZiadAliGamal/barq_connect_android/releases/latest) on an Android phone and scan the
+code that **Barq Connect** shows on the computer, with both on the same network. To control the computer from the phone, turn
+that on in the app's settings on the computer; it is off at first, to be safe.
+
+## 6. Google Play, and programs for Ubuntu, Windows and Mac
+
+Open **App center** from the start menu and press **Turn on** beside what you want. The computer downloads it, and tells you when it is
+ready.
+
+- **Google Play** (about 200 MB) needs a restart. Google has not certified this system: before you sign in for the first time, register
+  the number of your computer on Google's page, which the App center opens for you.
+- **Ubuntu programs** (about 300 MB): twelve popular ones have a button of their own, and a search finds the others. A double click on a
+  `.deb` file installs it.
+- **Windows programs** (about 750 MB more): a double click on an `.exe` or `.msi` file opens it. What it installs appears in the start
+  menu. **Settings > Windows programs** has the version of Windows that they see, their language, text size, drives, games, sound,
+  printers and more.
+
+- **Mac programs** (about 330 MB more) are an experiment: open a `.dmg` or `.pkg`. Some run, many do not yet.
+
+**Settings > Startup apps** has what opens when the computer starts.
+
+The store that is there from the start is F-Droid, with free and open apps.
+
+## Not in this version
+
+- **Very old apps, made only for 32-bit ARM processors, do not run.** Those for 64-bit ARM do.
+- **Netflix and the like** do not play in their apps (no Widevine).
+- NVIDIA's own driver; the open one is there.
+- Fingerprint readers.
+
+## When something goes wrong
+
+Open an [issue](https://github.com/ZiadAliGamal/barq-os/issues) with the computer's model. If the system starts, export the
+logs with **Diagnostics** and attach them. If a "KERNEL PANIC" screen shows, take a photo of it.
