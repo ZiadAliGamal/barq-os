@@ -48,7 +48,10 @@ jobs:
         run: |
           sudo rm -rf /usr/share/dotnet /opt/ghc /usr/local/.ghcup /opt/hostedtoolcache/CodeQL /usr/share/swift
           sudo apt-get -qq update
-          sudo apt-get -qq install -y "linux-modules-extra-$(uname -r)" autoconf automake libtool pkg-config \
+          # What mounts the system's images: in a package of its own up to kernel 6.17, in the main one of later kernels.
+          sudo apt-get -qq install -y "linux-modules-extra-$(uname -r)" >/dev/null 2>&1 || true
+          sudo modprobe -a erofs overlay loop
+          sudo apt-get -qq install -y autoconf automake libtool pkg-config \
             liblz4-dev liblzma-dev libzstd-dev uuid-dev zlib1g-dev python3-pil python3-numpy python3-cryptography zstd >/dev/null
           sdkmanager=$(ls "$ANDROID_HOME"/cmdline-tools/*/bin/sdkmanager | head -1)
           yes | "$sdkmanager" --licenses >/dev/null || true
