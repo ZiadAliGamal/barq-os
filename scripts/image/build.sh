@@ -292,7 +292,9 @@ stage_apps() {
     fi
     mkdir -p "$WORK/apps"
     for app in "$TREE/packages/apps/BarqConnect" "$ROOT/barq_vendor_pc_ui/apps/BarqApps"; do
-        ANDROID_HOME=$sdk "$ROOT/barq_connect_android/gradlew" -p "$HERE/apps" -Psrc="$app" --console=plain assembleRelease
+        # The old name of the same setting must not say something else.
+        env -u ANDROID_SDK_ROOT ANDROID_HOME="$sdk" "$ROOT/barq_connect_android/gradlew" -p "$HERE/apps" -Psrc="$app" \
+            --console=plain assembleRelease
     done
     cp "$HERE/apps/build/org.barqos.connect.pc/outputs/apk/release/app-release-unsigned.apk" "$WORK/apps/BarqConnect.apk"
     cp "$HERE/apps/build/org.barqos.apps/outputs/apk/release/app-release-unsigned.apk" "$WORK/apps/BarqApps.apk"
