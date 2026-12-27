@@ -288,6 +288,8 @@ stage_art() {
 stage_system() {
     # The kernel only loads modules signed with this key, which nobody needs after this build: the ISO's stage deletes it.
     [[ -e $MODULE_KEY/modules.pem ]] || "$HERE/kernel_names.py" "$MODULE_KEY"
+    # Empty when the makers of the release made no fixes for it yet.
+    mkdir -p "$WORK/fixes"
     MKFS_EROFS=$WORK/erofs-utils/mkfs/mkfs.erofs BARQ_SMALI=$WORK/smali BARQ_AVBTOOL=$WORK/avbtool.py \
         "$HERE/remaster.py" "$WORK/release/system.img" "$WORK/system.img" \
         --work "$WORK/remaster" --tree "$TREE" --apps "$WORK/apps" --arm "$WORK/digitalis-prebuilts" --programs "$WORK/programs" \
