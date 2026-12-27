@@ -25,39 +25,23 @@ HERE=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
 ROOT=$(cd "$HERE/../.." && pwd)
 
 # The release, and what its makers fixed since: packages of files for exactly this release.
-RELEASE=20261224-0800
+RELEASE=20261226-1213
 # The package that updates take, not the ISO: the server keeps those of older releases.
 PACKAGE=lineage-pc-update-$RELEASE-microg.tar
 PACKAGE_URLS=("https://download.capivapp.com.br/OTA/$PACKAGE" "https://downloads.sourceforge.net/project/capivaos/OTA/$PACKAGE")
-PACKAGE_SHA256=42c11c1f38ec7fef6d5ed848d2d2f6f381ef2f179f243c5f940514b458c4f200
+PACKAGE_SHA256=c2a5e89d613dc3bcfb240beeded22929962e90d6bbde6a67bd875445f1463191
 FIXES_URL=https://download.capivapp.com.br/patches/lineage-pc-patch-$RELEASE
-declare -A FIXES=(
-    [audio-mixer]=0c2441b5aafa5cd1e6a5ce3b5c3e8ed85e5d888f0dd073432745de50508743bf
-    [diagnostics]=97d13a4ccfea28efdba8f9e1ca99fef27523140c2e1e0a75770c33043f6b26b1
-    [display-modes]=1b6a22fc2fe62570df46428704353216936c68677b9dfe054405d7847a286452
-    [external-camera]=9d23e26b3937cdb5e3b4b34ddc836493b6815875cd2af56596bcd061983e0410
-    [files-network]=7ea04a017bfd5435854be8de66250dc5d49df694d7aac3c5865c8963b4530d6c
-    [kernel-fixes]=e7461e2a74abf29c7a9cfc9641a709a0a2f6acae9debc3bd1ec6ddda2125eff9
-    [mesa-intel]=1bfa843302e8bcbe34655d623c008c7f682afe3281e728dde965381da7967acf
-    [quiet-fan]=466748e5d3aa049297464c8595e15d8dc6493ea29265d9e992597fd824467c6e
-    [screen-record]=5d0dae37a1d2ca352c11692a4d7f73b98aa85989794aec5303afc10d7befbdfa
-    [storage-picker]=e3f5e6c3312ee6ad2e94650b11153781f8dd5347f946239530345685aba7374c
-    [system-ui-bar]=6dc630e73e22e7e50b8748306ba377c7638a32623c68c275761ed9bb76e64dfd
-)
+# name=checksum; none for this release yet
+declare -A FIXES=()
 # Its sources.
 BASE=https://github.com/mateusseiboth
-DEVICE_COMMIT=e11761b11a2e7ef48f5c4dd1353dec30c4393642
-INSTALLER_COMMIT=9b0b68c2a366874e990db9b365fee2a7d280c6d7
-CONNECT_COMMIT=eea100f29d52ea552d623993407d3446a99e3960
-DISKS_COMMIT=77e98584ff0ecd10aa1bbca358d671b2ac758167
-NATIVE_COMMIT=75fd9e3f8f66c916d03abb607e9145cac3ba338f
-PLATFORM=https://github.com/LineageOS
-INTERFACES_COMMIT=a0221f11248a924532444fc7de85d41998b9fe1e
-TINYALSA_COMMIT=28a6a6bff916f5c617b73dcb0fec1a9ade7b9335
+DEVICE_COMMIT=cb84d01afdf24d669d58a0cfaaa10a7bc68c2385
+INSTALLER_COMMIT=e0c3337d2508d6a8aab927efdb8e32c7b1655c1d
+CONNECT_COMMIT=56cceee38e20c6cadbb5d3980dca900a423f929b
+DISKS_COMMIT=22376e0c5dc0fa4ab31fd86c7aef9ecad7c5fcab
 # Android's own: headers, the tool for sealed images, and the keys that everybody has.
 AOSP=https://android.googlesource.com/platform
 AOSP_TAG=android-17.0.0_r1
-LIBBASE_COMMIT=6d19b5c690fa4220c10e42c2326150bbd4d4b7bb
 AVBTOOL_SHA256=1aa6f2b462aa67aa3fdf488bee83ab517de8ad9d8228c7b45c35267ab2cf6781
 declare -A TEST_KEYS=(
     [build:target/product/security/platform.pk8]=1ad8ef556870edb70f69a9d3c112544c07de5162ba440d84d33f8bb0c5962875
@@ -188,11 +172,6 @@ stage_fetch() {
     patched packages/apps/PcDisks "$BASE/android_packages_apps_PcDisks" "$DISKS_COMMIT"
     patched packages/apps/BarqConnect "$BASE/android_packages_apps_CapivaConnect" "$CONNECT_COMMIT"
     checkout "$SOURCES/boringssl" "$BORINGSSL_URL" "$BORINGSSL_COMMIT" /include/
-    checkout "$SOURCES/tinyalsa" "$PLATFORM/android_external_tinyalsa" "$TINYALSA_COMMIT"
-    checkout "$SOURCES/hardware_interfaces" "$PLATFORM/android_hardware_interfaces" "$INTERFACES_COMMIT" \
-        /power/aidl/aidl_api/ /common/aidl/aidl_api/ /common/fmq/aidl/aidl_api/
-    checkout "$SOURCES/libbase" "$AOSP/system/libbase" "$LIBBASE_COMMIT"
-    checkout "$SOURCES/frameworks_native" "$BASE/android_frameworks_native" "$NATIVE_COMMIT" /libs/binder/ndk/
     get "$WORK/digitalis.tar.gz" "$DIGITALIS_SHA256" "$DIGITALIS_URL"
     [[ -e $WORK/digitalis-prebuilts/SHA256SUMS ]] || tar -C "$WORK" -xzf "$WORK/digitalis.tar.gz"
     checkout "$WORK/erofs-utils" "$EROFS_URL" "refs/tags/$EROFS_TAG"

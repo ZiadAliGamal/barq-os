@@ -16,6 +16,7 @@ are sent. Logs stay on the computer; when you save them in **Diagnostics**, they
 | Firmware that may not be handed on | Once, only with certain chips (some Broadcom Wi-Fi and Bluetooth, some touchscreens, the camera of some MacBooks) | Public collections on `github.com`; `updates.cdn-apple.com` |
 | The browser's own data | While Chromium is used | Google's update service |
 | Google Play | Only when you turn it on in the App center | `dl.google.com` for the download. From then on Google's services talk to Google as on every phone that has them, and [Google's rules](https://policies.google.com/privacy) apply to that |
+| ARM translator | Only when you turn it on in the App center | `dl.google.com`, `codeload.github.com` |
 | Ubuntu programs | Only when you turn them on, and when you install or update such a program | `images.linuxcontainers.org`, `archive.ubuntu.com`, `security.ubuntu.com` |
 | Windows programs | Only when you turn them on, or install a part of them in Settings | `dl.winehq.org`, `download.microsoft.com`, `download.visualstudio.microsoft.com`, `github.com`, `raw.githubusercontent.com`, `www.nuget.org`, `files.pythonhosted.org`, and Ubuntu's addresses |
 
@@ -58,6 +59,7 @@ Websites, and apps that you install, have their own rules. **Settings > Security
 | برامج تشغيل ثابتة لا يُسمح بتوزيعها | مرة واحدة، ومع شرائح معينة فقط (بعض شرائح Broadcom للواي فاي والبلوتوث، وبعض شاشات اللمس، وكاميرا بعض أجهزة MacBook) | مجموعات عامة على <span dir="ltr">`github.com`</span>، و<span dir="ltr">`updates.cdn-apple.com`</span> |
 | بيانات المتصفح نفسه | أثناء استخدام Chromium | خدمة تحديثات Google |
 | Google Play | فقط عندما تفعّله من مركز التطبيقات | <span dir="ltr">`dl.google.com`</span> للتنزيل. بعد ذلك تتصل خدمات Google بخوادم Google كما في أي هاتف يحتويها، وتنطبق عليها [قواعد Google](https://policies.google.com/privacy) |
+| مترجم ARM | فقط عندما تفعّله من مركز التطبيقات | <span dir="ltr">`dl.google.com`</span> و<span dir="ltr">`codeload.github.com`</span> |
 | برامج Ubuntu | فقط عندما تفعّلها، وعند تثبيت أحد هذه البرامج أو تحديثه | <span dir="ltr">`images.linuxcontainers.org`</span> و<span dir="ltr">`archive.ubuntu.com`</span> و<span dir="ltr">`security.ubuntu.com`</span> |
 | برامج Windows | فقط عندما تفعّلها أو تثبّت جزءًا منها من الإعدادات | <span dir="ltr">`dl.winehq.org`</span> و<span dir="ltr">`download.microsoft.com`</span> و<span dir="ltr">`download.visualstudio.microsoft.com`</span> و<span dir="ltr">`github.com`</span> و<span dir="ltr">`raw.githubusercontent.com`</span> و<span dir="ltr">`www.nuget.org`</span> و<span dir="ltr">`files.pythonhosted.org`</span> وعناوين Ubuntu |
 

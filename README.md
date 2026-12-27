@@ -21,19 +21,20 @@
 settings, as on any desktop system. What you install for other systems opens beside your Android apps, in the same kind of window, and is
 in the same start menu.
 
-> **Status: 1.0-alpha.** It starts and works in a virtual computer. Nobody has tried it on a real one yet. Try it from a USB stick first:
-> that writes nothing to your disk.
+> **Status: 1.0-alpha.** It works in a virtual computer, and on the first real one that it was tried on. Try it from a USB stick first: that writes
+> nothing to your disk.
 
 ## What it does
 
 ### Programs from every side
 
-- **Android apps** run as they are, also those made only for phones with 64-bit ARM processors.
+- **Android apps** run as they are, also those made only for phones with 64-bit ARM processors. For large games, such as PUBG Mobile, and for
+  old 32-bit apps, the App center adds a second **ARM translator**.
 - **Google Play**, with Google's own services, is one press away and stays when the system is updated.
 - **Windows programs**: a double click on an `.exe` or `.msi` installs it, and it has the colors and shapes of the system, light and dark.
   **Settings > Windows programs** has their version of Windows, language, text size, drives, sound, games and more.
 - **Ubuntu programs**: from Ubuntu's own store, as `.deb` files, and as AppImages.
-- **Mac programs**, as an experiment: `.dmg`, `.pkg` and `.zip` files. Many run, up to video editors and games, but not all.
+- **Mac programs**, as an experiment: `.dmg`, `.pkg` and `.zip` files. Many run, Google Chrome, video editors and games among them, but not all.
 
 The **App center** turns each of them on with one press. The computer gets what it needs from its makers, and one bar says how much of that
 is really done.
@@ -103,7 +104,7 @@ The [installation guide](docs/install.md) has every step, Secure Boot included. 
 
 ## Will it run on my computer?
 
-What the drivers inside can do. Nobody has reported back from a real computer with Barq OS yet, so please
+What the drivers inside can do. It has been tried on few real computers so far, so please
 [tell us](https://github.com/ZiadAliGamal/barq-os/issues) how yours does.
 
 | Part | Works | Limits |
@@ -123,7 +124,7 @@ What the drivers inside can do. Nobody has reported back from a real computer wi
 ## Limits of this version
 
 - **It is an alpha.** Its apps are signed with public test keys and SELinux only warns: do not use it for anything secret.
-- **Very old apps, made only for 32-bit ARM processors, do not run.** Those for 64-bit ARM do, slower than others.
+- Apps made only for ARM processors run slower than others. A game may also refuse a computer because of its guard against cheating.
 - Google has not certified this system: before the first sign-in one registers the computer's number on Google's page, which the App center
   opens. Some banking apps may still refuse.
 - Netflix and the like do not play in their apps.

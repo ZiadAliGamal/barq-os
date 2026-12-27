@@ -62,13 +62,16 @@ ready.
 
 - **Google Play** (about 200 MB) needs a restart. Google has not certified this system: before you sign in for the first time, register
   the number of your computer on Google's page, which the App center opens for you.
+- **ARM translator** (about 55 MB) needs a restart. Many apps and games made only for ARM processors run without it. Turn it on when one does
+  not open, such as PUBG Mobile, or is an old one for 32 bits.
 - **Ubuntu programs** (about 300 MB): twelve popular ones have a button of their own, and a search finds the others. A double click on a
   `.deb` file installs it.
 - **Windows programs** (about 750 MB more): a double click on an `.exe` or `.msi` file opens it. What it installs appears in the start
   menu. **Settings > Windows programs** has the version of Windows that they see, their language, text size, drives, games, sound,
   printers and more.
 
-- **Mac programs** (about 330 MB more) are an experiment: open a `.dmg` or `.pkg`. Some run, many do not yet.
+- **Mac programs** (about 330 MB more) are an experiment: open a `.dmg` or `.pkg`. Many run, Google Chrome among
+  them, but not all. One that closes at once tells you so.
 
 **Settings > Startup apps** has what opens when the computer starts.
 
@@ -76,7 +79,6 @@ The store that is there from the start is F-Droid, with free and open apps.
 
 ## Not in this version
 
-- **Very old apps, made only for 32-bit ARM processors, do not run.** Those for 64-bit ARM do.
 - **Netflix and the like** do not play in their apps (no Widevine).
 - NVIDIA's own driver; the open one is there.
 - Fingerprint readers.

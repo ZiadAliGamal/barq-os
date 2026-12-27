@@ -6,4 +6,5 @@ public class Configuration {
     public Configuration(Configuration other) {}
     public native void setLocale(java.util.Locale locale);
     public native android.os.LocaleList getLocales();
+    public native int getLayoutDirection();
 }

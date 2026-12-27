@@ -58,7 +58,8 @@ LABEL = 'security.selinux'
 # ---- what goes out ---------------------------------------------------------------------------------------
 
 NOT_OURS_TO_SHARE = (
-    # Intel Houdini (32-bit ARM) and Google's libndk_translation (64-bit ARM), with what starts them. arm_apps() brings an open one.
+    # Intel Houdini (32-bit ARM) and Google's libndk_translation (64-bit ARM), with what starts them. arm_apps() brings an open one, and
+    # the App center fetches these for whoever wants them.
     'system/bin/houdini', 'system/bin/ndk_translation_*', 'system/etc/init/berberis_arm_or_arm64.rc', 'system/etc/berberis',
     'system/etc/binfmt_misc', 'system/system_ext/etc/init/pc-arm-cpuinfo.rc', 'system/system_ext/bin/pc-arm-cpuinfo.sh',
     'system/lib/libberberis_exec_region.so', 'system/lib/libhoudini.so',
@@ -84,9 +85,8 @@ NOT_FOR_PCS = (
 
 LICENSES = 'system/product/etc/barq/licenses'
 
+ARM_PROPERTIES = 'system/etc/barq/arm.prop'
 PROPERTIES = {
-    # set at the start to what the graphics chip does (pc-opengles.sh)
-    'ro.opengles.version': None,
     # Settings > About > Legal > Barq OS
     'ro.lineagelegal.url': 'https://github.com/ZiadAliGamal/barq-os/blob/main/docs/licenses.md',
     # The translator for apps made only for 64-bit ARM; there is none for 32-bit ones.
@@ -100,31 +100,19 @@ PROPERTIES = {
 
 # ---- what is newer than the release -----------------------------------------------------------------------
 
-# Of the fix packages: two Broadcom cards' move to the closed wl driver.
-NOT_FROM_PACKAGES = {'wl.ko', 'bcma.ko', 'modules.alias'}
-# Start scripts and settings of the device's sources, as they are there.
+# Start scripts and settings of the device's sources, with our changes.
 VENDOR_FILES = {
     'fstab.pc': 'system/vendor/etc/fstab.pc', 'init.pc.rc': 'system/vendor/etc/init/hw/init.pc.rc',
-    **{name: f'system/vendor/bin/{name}' for name in (
-        'pc-audio.sh', 'pc-b43-firmware.sh', 'pc-bt-firmware.sh', 'pc-ish-firmware.sh', 'pc-opengles.sh')},
+    **{name: f'system/vendor/bin/{name}' for name in ('pc-b43-firmware.sh', 'pc-ish-firmware.sh')},
 }
-# Programs built from the patched sources, with the newest fixes.
+# Programs built from the patched sources.
 PROGRAMS = {
     'pc-installd': 'system/system_ext/bin/pc-installd', 'pc-prepare': 'system/system_ext/bin/pc-prepare',
-    'pc-disksd': 'system/system_ext/bin/pc-disksd', 'pc-mixer': 'system/vendor/bin/pc-mixer',
-    'pc-gles-probe': 'system/vendor/bin/pc-gles-probe',
-    'android.hardware.power-service.pc': 'system/vendor/bin/hw/android.hardware.power-service.pc',
+    'pc-disksd': 'system/system_ext/bin/pc-disksd',
     # The test program behind "Speed of the systems" (apps/BarqApps/speed), for this processor and for ARM.
     'barq-speed': 'system/system_ext/bin/barq-speed', 'barq-speed-arm64': 'system/system_ext/bin/barq-speed-arm64',
 }
 VENDOR_FILE = 'u:object_r:vendor_file:s0'
-# What the new files need in the SELinux tables. The compiled policy has no type for the last property's own.
-CONTEXTS = {
-    'file': '/dev/block/pc-misc u:object_r:misc_block_device:s0\n',
-    'property': 'vendor.audio.headset.alsa u:object_r:vendor_pc_audio_prop:s0 exact string\n'
-                'vendor.audio.headset_mic.alsa u:object_r:vendor_pc_audio_prop:s0 exact string\n'
-                'vendor.pc.opengles.version u:object_r:vendor_pc_gpu_prop:s0 exact int\n',
-}
 
 # ---- code ------------------------------------------------------------------------------------------------
 
@@ -241,15 +229,6 @@ CODE = {
     'system/product/app/PcTextEditor/PcTextEditor.apk': ('speed', {'classes.dex': code_colors}),
 }
 
-
-def share_service(manifest):
-    """packages/apps/PcFiles 0002: what keeps network folders connected is a service for connected devices. As one that
-    copies data it may not start when someone signs in (the app stopped), and only run for six hours a day."""
-    data_sync, connected_device = 1, 16
-    manifest.add_permissions('android.permission.FOREGROUND_SERVICE_CONNECTED_DEVICE', 'android.permission.CHANGE_NETWORK_STATE')
-    manifest.foreground_type('org.lineageos.pcfiles.shares.ShareService', data_sync, connected_device)
-
-
 # The computer's side of the link with the phone, and the switch for it in the settings: made from an app with another name.
 OLD_LINK, LINK = 'org.lineageos.capivaconnect', 'org.barqos.connect.pc'
 OWN_APP = 'system/product/app/BarqApps/BarqApps.apk'
@@ -282,7 +261,6 @@ def readable_start(page):
 
 # app -> {compiled XML file: change}
 XML = {
-    'PcFiles': {'AndroidManifest.xml': share_service},
     'LineageParts': {
         'AndroidManifest.xml': parts_manifest,
         'res/xml/parts_catalog.xml': parts_catalog,
@@ -345,12 +323,12 @@ PAGES = {'Etar': {'res/layout-land/all_in_one.xml': month_above_days}}
 SHELL, LAUNCHER = 'Lcom/android/wm/shell', 'Lcom/android/launcher3'
 CONTROLLER = f'{SHELL}/desktopmode/desktopfirst/DesktopDisplayModeController;'
 TASKS = f'{SHELL}/desktopmode/DesktopTasksController;'
-DRAG = f'{SHELL}/windowdecor/MultiDisplayVeiledResizeTaskPositioner;'
 HEADER = f'{SHELL}/windowdecor/viewholder/AppHeaderViewHolder'
+CARDS = 'Lcom/android/systemui/desktop/DesktopHeadsUpCardsWindow;'
+ENTRY = 'Lcom/android/systemui/statusbar/notification/collection/NotificationEntry;'
 THEME = 'Lcom/android/systemui/theme/ThemeOverlayController;'
 LANGUAGES = 'Lorg/lineageos/setupwizard/pc/backend/LanguageBackend;'
 LOCALES = 'Lcom/android/settings/localepicker/SystemLocalePickerFragment$SearchFilter;'
-STASH = f'{LAUNCHER}/taskbar/TaskbarStashController;'
 BAR, BAR_DRAG = f'{LAUNCHER}/taskbar/TaskbarView;', f'{LAUNCHER}/taskbar/TaskbarView$1;'
 ORDER, INFO = 'Lorg/barqos/launcher/TaskbarOrder;', f'{LAUNCHER}/model/data/ItemInfo;'
 CELLS = f'{LAUNCHER}/CellLayout;'
@@ -361,8 +339,6 @@ IS_MIRRORED = f"""iget v0, p0, {CELLS}->mContainerType:I
              iget-object v0, p0, {CELLS}->mShortcutsAndWidgets:{LAUNCHER}/ShortcutAndWidgetContainer;
              invoke-virtual {{v0}}, {LAUNCHER}/ShortcutAndWidgetContainer;->invertLayoutHorizontally()Z
              move-result v0"""
-SHARES = 'Lorg/lineageos/pcfiles/shares/ShareService;'
-START_FOREGROUND = 'invoke-virtual {p0, v0, p1, p2}, Landroid/app/Service;->startForeground(ILandroid/app/Notification;I)V'
 INSTALLER = 'Lorg/lineageos/pcinstaller'
 PRINT = 'Lorg/lineageos/pcprint'
 TASKS_UI = 'Lorg/lineageos/pctaskmanager/ui'
@@ -431,6 +407,11 @@ LONGER = {
              invoke-static {p3}, Lorg/barqos/server/Networks;->tidy(I)I
              move-result p3
              const/4 v0, 0x0"""),
+            # frameworks/base 0015: a processor's number in the name of a file stays in the digits that files have.
+            ('Lcom/android/server/power/stats/BatteryStatsImpl;->initPowerProfile()V',
+             'invoke-direct {v6, v3, v4}, Lcom/android/internal/os/KernelCpuSpeedReader;-><init>(II)V',
+             'invoke-direct {v6, v3, v4}, Lcom/android/internal/os/KernelCpuSpeedReader;-><init>(II)V\n'
+             'invoke-static {v6}, Lorg/barqos/server/Digits;->inPathOf(Ljava/lang/Object;)V'),
             # frameworks/base 0009: Meta+Space and left Alt+Shift change the language of the keyboard.
             (f'{SHORTCUTS}->initSystemShortcuts()V',
              f'const/4 v5, 0x5\nconst/4 v6, 0x1\ninvoke-static {{v3, v4, v5, v6}}, {A_GESTURE}\nmove-result-object v7',
@@ -564,6 +545,8 @@ LONGER = {
              'const-string v5, "lineageos.org"', 'const-string v5, "github.com"'),
             ('Lorg/lineageos/pcdiagnostics/ui/LogsPageKt$$ExternalSyntheticLambda3;->invoke()Ljava/lang/Object;',
              'const-string v2, "lineage-pc-logs-"', 'const-string v2, "barq-os-logs-"'),
+            (f'Lorg/lineageos/pcdiagnostics/LogSaveService;->save()Ljava/lang/String;',
+             'const-string v1, "lineage-pc-logs-"', 'const-string v1, "barq-os-logs-"'),
         ),
     },
     # packages/apps/PcInstaller 0003: the folder of an install, and the partition that is made for it.
@@ -588,17 +571,27 @@ LONGER = {
              'iget-wide v6, v3, Landroidx/compose/material3/ColorScheme;->primaryContainer:J',
              'iget-wide v6, v3, Landroidx/compose/material3/ColorScheme;->secondaryContainer:J'),
             # 0006: installd calls the start menu's entries barq-<id>, and their kind the same.
-            (f'{INSTALLER}/core/InstallerClient$$ExternalSyntheticLambda5;->invoke(Ljava/lang/Object;)Ljava/lang/Object;',
-             'const-string v13, "lineage"', 'const-string v13, "barq"'),
+            (f'{INSTALLER}/core/InstallerClient$$ExternalSyntheticLambda4;->invoke(Ljava/lang/Object;)Ljava/lang/Object;',
+             'const-string v15, "lineage"', 'const-string v15, "barq"'),
             (f'{INSTALLER}/OnlineUpdates;->openConnection(Ljava/lang/String;)Ljava/net/HttpURLConnection;',
              'const-string v1, "LineageOS-PC-Updates"', 'const-string v1, "BarqOS-Updates"'),
+            # 0008: the tour of the USB stick, with our name in its picture of the start menu, and our page for what goes wrong.
+            (f'{INSTALLER}/tour/TourArtKt$$ExternalSyntheticLambda0;->invoke(Ljava/lang/Object;)Ljava/lang/Object;',
+             'const-string v4, "LineageOS"', 'const-string v4, "Barq OS"'),
+            (f'{INSTALLER}/tour/TourArtKt$$ExternalSyntheticLambda0;->invoke(Ljava/lang/Object;)Ljava/lang/Object;',
+             'const-string v4, "lineage"', 'const-string v4, "barq"'),
+            # Its dark colors in slate, as the system's.
+            *((f'{INSTALLER}/tour/TourArtKt$$ExternalSyntheticLambda0;->invoke(Ljava/lang/Object;)Ljava/lang/Object;',
+               f'const-wide {register}, 0xff{old}L', f'const-wide {register}, 0xff{new}L') for register, old, new in (
+                   ('v0', '3a3644', '1e293b'), ('v6', '3a3644', '1e293b'), ('v1', '6f6a7a', '64748b'), ('v0', '3d3550', '334155'),
+                   ('v0', 'e8defd', 'e0f2fe'), ('v0', '9d96aa', '94a3b8'))),
+            (f'{INSTALLER}/tour/TourArtKt$INKS$1;->invoke(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;',
+             'const-wide p0, 0xff23202bL', 'const-wide p0, 0xff0f172aL'),
+            (None, 'https://github.com/mateusseiboth/android_device_pc_x86_64/issues', 'https://github.com/ZiadAliGamal/barq-os/issues'),
         ),
     },
     'PcFiles': {
         'classes.dex': (
-            (f'{SHARES}->onStartCommand(Landroid/content/Intent;II)I',
-             f'const/4 p2, 0x1\n{START_FOREGROUND}',
-             f'const/16 p2, 0x10\n{START_FOREGROUND}\nconst/4 p2, 0x1'),
             # 0003: programs for Windows, Linux and Mac open in the App center.
             ('Lorg/lineageos/pcfiles/core/FileTypes;->mimeFor(Ljava/lang/String;)Ljava/lang/String;',
              'invoke-interface {v0, p0}, Ljava/util/Map;->get(Ljava/lang/Object;)Ljava/lang/Object;',
@@ -677,6 +670,19 @@ LONGER = {
             # frameworks/base 0011: the link with the phone under its own name.
             (None, OLD_LINK, LINK), (None, f'{OLD_LINK}.hub.PhoneHubService', f'{LINK}.hub.PhoneHubService'), OWN_SWITCH,
             (None, 'Unable to load Lineage power menu actions', 'Unable to load the actions of the power menu'),
+            # frameworks/base 0016: the cards of new notifications at the end of the bar, which is the left in Arabic.
+            (f'{CARDS}->showCard({ENTRY})V',
+             'iput v14, v13, Landroid/view/WindowManager$LayoutParams;->gravity:I',
+             'invoke-static {v14}, Lorg/barqos/systemui/Sides;->of(I)I\nmove-result v14\n'
+             'iput v14, v13, Landroid/view/WindowManager$LayoutParams;->gravity:I'),
+            (f'{CARDS}->showCard({ENTRY})V',
+             'invoke-virtual {v10, v1}, Landroid/widget/FrameLayout;->setTranslationX(F)V',
+             'invoke-static {v1}, Lorg/barqos/systemui/Sides;->slide(F)F\nmove-result v1\n'
+             'invoke-virtual {v10, v1}, Landroid/widget/FrameLayout;->setTranslationX(F)V'),
+            (f'{CARDS}->hideCard(Ljava/lang/String;)V',
+             'invoke-virtual {v2, v1}, Landroid/view/ViewPropertyAnimator;->translationX(F)Landroid/view/ViewPropertyAnimator;',
+             'invoke-static {v1}, Lorg/barqos/systemui/Sides;->slide(F)F\nmove-result v1\n'
+             'invoke-virtual {v2, v1}, Landroid/view/ViewPropertyAnimator;->translationX(F)Landroid/view/ViewPropertyAnimator;'),
         ),
         'classes2.dex': (
             # frameworks/base 0014: the date in the bar is made again from time to time: a change of the language can come before the
@@ -707,13 +713,7 @@ LONGER = {
              f"""invoke-virtual {{v0, v1}}, {SHELL}/sysui/ShellController;->addUserChangeListener({SHELL}/sysui/UserChangeListener;)V
              invoke-static {{p0}}, Lorg/barqos/systemui/DisplayModeKeeper;->watch({CONTROLLER})V
              return-void"""),
-            # Windows that are dragged by the part on the next screen, or start again there.
-            (f'{DRAG}->onDragPositioningStart(FFIII)Landroid/graphics/Rect;',
-             f'iput p4, p0, {DRAG}->startDisplayId:I',
-             f"""invoke-static {{p0, p1, p2, p4}}, Lorg/barqos/systemui/Displays;->startDrag({DRAG}FFI)Landroid/graphics/PointF;
-             move-result-object v0
-             iget p1, v0, Landroid/graphics/PointF;->x:F
-             iget p2, v0, Landroid/graphics/PointF;->y:F"""),
+            # A window whose app starts again on the next screen keeps its place.
             (f'{TASKS[:-1]}$$ExternalSyntheticLambda8;->invoke(Ljava/lang/Object;)Ljava/lang/Object;',
              """invoke-static {}, Landroid/os/SystemClock;->uptimeMillis()J
              move-result-wide v5""",
@@ -960,14 +960,6 @@ LONGER = {
              move-result v0
              return v0
              :as_it_is"""),
-            # A bar that is made again while a window is open says that it is there.
-            (f'{STASH}->init({LAUNCHER}/taskbar/TaskbarControllers;Z{LAUNCHER}/taskbar/TaskbarSharedState;)V',
-             f"""move-result p1
-             invoke-virtual {{p0, v0, p1}}, {STASH}->notifyStashChange(ZZ)V""",
-             f"""move-result p1
-             const/4 v0, 0x1
-             invoke-virtual {{p0, v0, p1}}, {STASH}->notifyStashChange(ZZ)V
-             const/4 v0, 0x0"""),
         ),
     },
     'LineageSetupWizard': {
@@ -998,7 +990,7 @@ LONGER = {
             # packages/apps/SetupWizard 0004: no switch for statistics, which would go to the makers of the base.
             ('Lorg/lineageos/setupwizard/pc/ui/InfoPagesKt;->$r8$lambda$3O2PkH4ycjhonnQpg8ibEXsr8zk('
              'Lorg/lineageos/setupwizard/pc/PcSetupViewModel;Landroidx/compose/runtime/Composer;I)Lkotlin/Unit;',
-             'const v1, 0x7f1203e9', 'goto :without_statistics\nconst v1, 0x7f1203e9'),
+             'const v1, 0x7f1203ea', 'goto :without_statistics\nconst v1, 0x7f1203ea'),
             # packages/apps/SetupWizard 0010: no Wi-Fi networks for a location service before the person says so.
             (f'{SETUP}/PcSetupViewModel;-><init>(Landroid/app/Application;)V',
              'sget-object p1, Ljava/lang/Boolean;->TRUE:Ljava/lang/Boolean;', 'sget-object p1, Ljava/lang/Boolean;->FALSE:Ljava/lang/Boolean;'),
@@ -1135,6 +1127,8 @@ class Image:
         os.setxattr(self.upper, LABEL, os.getxattr(self.lower, LABEL))
         self.mount('-t', 'overlay', 'overlay', '-o',
                    f'lowerdir={self.lower},upperdir={self.upper},workdir={self.work / "ovl"}', self.root)
+        # The release is an ext4 file system.
+        self.remove('lost+found')
 
     def close(self):
         while self.mounts:
@@ -1194,8 +1188,6 @@ def packages(image, folder):
         count = 0
         for path in sorted(p for p in files.rglob('*') if p.is_file()):
             name = str(path.relative_to(files))
-            if path.name in NOT_FROM_PACKAGES:
-                continue
             if not image.path(name).is_file():
                 raise SystemExit(f'{archive.name}: the image has no {name}')
             image.put(name, path)
@@ -1219,9 +1211,6 @@ def newer(image, tree, built):
         label = os.getxattr(library, LABEL).rstrip(b'\0').decode()
         image.put(f'system/{folder}/{digits.LIBRARY.decode()}', built / f'libbarqdigits-{folder}.so', 0o644, label)
         image.put(f'system/{folder}/libminikin.so', digits.patch(library.read_bytes()))
-    for kind, lines in CONTEXTS.items():
-        name = f'system/vendor/etc/selinux/vendor_{kind}_contexts'
-        image.put(name, image.path(name).read_bytes().rstrip() + b'\n' + lines.encode())
 
 
 def take_out(image):
@@ -1402,6 +1391,9 @@ def properties(image, stamp):
             else:
                 value = value.replace(old, stamp).replace('LineageOS/', 'Barq/').replace('lineage_pc_x86_64', 'barq_x86_64')
             out.append(f'{key}={value}')
+        if name == 'system/build.prop':
+            # There when the person added the translators that Google and Intel made for ARM apps (Arm.kt of BarqApps).
+            out += ['# Barq OS', f'import /{ARM_PROPERTIES}']
         if name == 'system/product/etc/build.prop':
             version = (UI / 'VERSION').read_text().strip()
             out += ['# Barq OS', f'ro.barq.version={version}', f'ro.barq.build.date={stamp[:8]}']
