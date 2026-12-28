@@ -248,7 +248,7 @@ stage_programs() {
 
 stage_windows() {
     local app=$ROOT/barq_vendor_pc_ui/apps/BarqApps
-    if [[ ! -e $WORK/mended.tar.xz || $app/mended/windows.patch -nt $WORK/mended.tar.xz ]]; then
+    if [[ ! -e $WORK/mended.tar.xz || -n $(find "$app/mended" -maxdepth 1 -type f -newer "$WORK/mended.tar.xz") ]]; then
         "$ENGINE" run --rm -v "$app/mended:/mended:ro" -v "$WORK:/out" docker.io/library/ubuntu:26.04 /mended/build.sh /out/mended.tar.xz
     fi
     cp "$WORK/mended.tar.xz" "$app/assets/"

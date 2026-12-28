@@ -27,12 +27,19 @@ Windows بضغطة لكل واحد، والجهاز بينزّلها من أصح
   المتصفح يقفل، والقوائم اللي جوه صفحات المواقع بتفتح، والشاشة مش بتطفي وإنت بتتفرج.
 - **ألعاب Steam وEpic** بتظهر في قائمة ابدأ، وDiscord واللي زيه بأيقونته الصح في شريط المهام.
 - **برنامج على فلاشة** بيتثبّت من مكانه، ومعاه الملفات اللي جنبه.
-- **40 وظيفة ناقصة** كانت البرامج المشهورة بتطلبها من Windows اتضافت، علشان البرنامج ما يقفلش لما يحتاجها.
+- **40 وظيفة ناقصة** كانت البرامج المشهورة بتطلبها من Windows اتضافت، علشان البرنامج ما يقفلش لما يحتاجها. وأي وظيفة تانية مش موجودة ما بقتش
+  تقفل البرنامج: بيكمّل من غيرها.
 - **برامج Windows بتظهر في قائمة ابدأ** كلها، حتى اللي متثبتة من قبل التحديث.
 - **نوافذ Chrome واللي زيه بتتحرك** مع الماوس زي باقي النوافذ، حتى وهي مكبّرة أو بعرض الشاشة. اسحبها لفوق تتكبّر، ولجنب تاخد النص.
 - لو برنامج Windows أو Mac أو Ubuntu سحب الذاكرة كلها بيتقفل هو لوحده، وباقي تطبيقاتك بتفضل مفتوحة.
 - لوحة الإشعارات مع العربي بتفتح في مكانها على طول.
-- البرامج المعمولة بـ ‎.NET 5 لحد 10 بتشتغل من غير ما تثبّتلها حاجة.
+- البرامج المعمولة بـ ‎.NET 5 لحد 10 بتشتغل من غير ما تثبّتلها حاجة. والمعمولة بـ ‎.NET Framework مش بتقول إنه ناقص، وبألوان النظام.
+- **العربي في برامج Windows**: الكتابة جوه الصور والتقارير والطباعة بقت متوصّلة وفي ترتيبها، بعد ما كانت حروف منفصلة ومعكوسة. والأزرار والعناوين
+  من اليمين للشمال صح. والمفكرة بتفتح ملفات النص العربي وتحفظها زي باقي النظام.
+- **ملف بيفتحه برنامج Windows**، زي صورة أو ملف Word أو دليل الاستخدام، بيفتح بتطبيق النظام بدل رسالة خطأ.
+- **برامج Mac المبنية زي Chrome** كانت بتفتح من قائمة ابدأ بنافذة فاضية، ودلوقتي بتفتح عادي. والبرنامج اللي محتاج وظيفة مش موجودة بيكمّل من غيرها.
+- **الماوس**: الزرارين اللي على جنب بيشتغلوا في برامج Windows وMac، والحركة أدق في الألعاب، وشريط التمرير بيفضل ماسك لو خرجت برّه النافذة.
+- دراع اللعب بيتشاف حتى لو وصّلته والبرنامج مفتوح.
 - بعد تحديث النظام، الجزء بتاع برامج Windows وMac بيتحدّث لوحده.
 
 **المميزات:**
@@ -88,13 +95,23 @@ Everything of yours stays.
   A film goes to full screen without ending the browser, the lists on web pages open, and the screen stays on while you watch.
 - **Games from Steam and Epic** show in the start menu, and Discord and others like it have their own picture in the taskbar.
 - **A program on a USB drive** installs from its place, with the files beside it.
-- **40 functions that well-known programs want from Windows** were missing and are there now, so a program does not end when it needs one.
+- **40 functions that well-known programs want from Windows** were missing and are there now. And one that is still missing
+  does not end the program any more, which goes on without it.
 - **Windows programs show in the start menu**, all of them, also those installed before this update.
 - **Windows of Chrome and programs like it move** with the mouse like all others, also when they are maximized or as wide as the screen. Pull
   one to the top to maximize it, or to a side for half of the screen.
 - A Windows, Mac or Ubuntu program that takes all of the memory is ended itself; the rest of your apps stay open.
 - The list of notifications opens in its place at once in languages from right to left.
-- Programs made with .NET 5 to 10 run without installing anything for them.
+- Programs made with .NET 5 to 10 run without installing anything for them. Those made with the .NET Framework do not say that it is missing,
+  and have the system's colors.
+- **Arabic in Windows programs**: text in pictures, reports and on paper is joined and in its order; it came as single letters, backwards.
+  Buttons and labels run from right to left. Notepad opens and saves text files as the rest of the system does.
+- **A file that a Windows program opens**, such as a picture, a Word file or a manual, opens with an app of the system. It was an error.
+- **Programs for Mac that are made like Chrome** opened from the start menu with an empty window, and do as they should now. A program that wants
+  a function which is not there goes on without it.
+- **The mouse**: its side buttons work in Windows and Mac programs, games follow it more exactly, and a scroll bar stays in your hand outside of
+  the window.
+- A game controller is seen also when you plug it in while the program is open.
 - After an update of the system, the part for Windows and Mac programs brings itself up to date.
 
 **Features:**

@@ -728,6 +728,74 @@ LONGER = {
              if-eqz v0, :barq_behind
              return-void
              :barq_behind"""),
+            # packages/apps/PcWayland 0009: the whole way of the mouse, and a button that is held belongs to its window.
+            (f'{WAYLAND}/WaylandView;->onCapturedPointerEvent(Landroid/view/MotionEvent;)Z',
+             'const/16 v0, 0x1b',
+             f"""iget v0, p0, {WAYLAND}/WaylandView;->window:I
+             invoke-static {{v0, p1}}, Lorg/barqos/wayland/Pointer;->captured(ILandroid/view/MotionEvent;)V
+             const/16 v0, 0x1b"""),
+            (f'{WAYLAND}/WaylandView;->onMove(Landroid/view/MotionEvent;)V',
+             f'iget v0, p0, {WAYLAND}/WaylandView;->window:I',
+             f"""iget v0, p0, {WAYLAND}/WaylandView;->window:I
+             invoke-static {{p0, v0, p1}}, Lorg/barqos/wayland/Pointer;->moved(Landroid/view/View;ILandroid/view/MotionEvent;)Landroid/view/MotionEvent;
+             move-result-object p1"""),
+            (f'{WAYLAND}/WaylandView;->onTouchEvent(Landroid/view/MotionEvent;)Z',
+             f'invoke-direct {{p0, p1}}, {WAYLAND}/WaylandView;->onButtons(Landroid/view/MotionEvent;)V',
+             f"""invoke-direct {{p0, p1}}, {WAYLAND}/WaylandView;->onButtons(Landroid/view/MotionEvent;)V
+             invoke-static {{p0, p1}}, Lorg/barqos/wayland/Pointer;->isGone(Landroid/view/View;Landroid/view/MotionEvent;)Z
+             move-result v0
+             if-eqz v0, :barq_here
+             invoke-direct {{p0}}, {WAYLAND}/WaylandView;->onLeave()V
+             :barq_here"""),
+            # packages/apps/PcWayland 0010: the side buttons of a mouse, and the key for a menu.
+            (f'{WAYLAND}/WindowActivity;->onCreate(Landroid/os/Bundle;)V',
+             f'iput-object p1, p0, {WAYLAND}/WindowActivity;->view:{WAYLAND}/WaylandView;',
+             f"""iput-object p1, p0, {WAYLAND}/WindowActivity;->view:{WAYLAND}/WaylandView;
+             invoke-static {{p0}}, Lorg/barqos/wayland/Keys;->listen({WAYLAND}/WindowActivity;)V"""),
+            (f'{WAYLAND}/WindowActivity;->sendKey(Landroid/view/KeyEvent;Z)Z',
+             'invoke-virtual {p1}, Landroid/view/KeyEvent;->isSystem()Z',
+             f"""invoke-static {{p0, p1}}, Lorg/barqos/wayland/Keys;->isOfMouse({WAYLAND}/WindowActivity;Landroid/view/KeyEvent;)Z
+             move-result v0
+             if-eqz v0, :barq_key
+             const/4 v0, 0x1
+             return v0
+             :barq_key
+             invoke-static {{p1}}, Lorg/barqos/wayland/Keys;->isForSystem(Landroid/view/KeyEvent;)Z"""),
+            # packages/apps/PcWayland 0011: a title that changes all the time.
+            (f'{WAYLAND}/WindowHub;->onWindowChanged(ILjava/lang/String;Ljava/lang/String;)V',
+             f'invoke-virtual {{v0, p2}}, {WAYLAND}/WindowHub$Record;->setTitle(Ljava/lang/String;)V',
+             f"""invoke-static {{v0, p2, p3}}, Lorg/barqos/wayland/Titles;->isSame({WAYLAND}/WindowHub$Record;Ljava/lang/String;Ljava/lang/String;)Z
+             move-result v1
+             if-eqz v1, :barq_new
+             return-void
+             :barq_new
+             invoke-virtual {{v0, p2}}, {WAYLAND}/WindowHub$Record;->setTitle(Ljava/lang/String;)V"""),
+            (f'{WAYLAND}/WindowHub;->onWindowChanged(ILjava/lang/String;Ljava/lang/String;)V',
+             f'invoke-virtual {{p0}}, {WAYLAND}/WindowActivity;->updateTaskDescription()V',
+             f'invoke-static {{p0}}, Lorg/barqos/wayland/Titles;->changed({WAYLAND}/WindowActivity;)V'),
+            (f'{WAYLAND}/AppCatalog;->entries()Ljava/util/List;',
+             f'sget-object v0, {WAYLAND}/core/CatalogJson;->INSTANCE:{WAYLAND}/core/CatalogJson;',
+             f"""invoke-direct {{p0}}, {WAYLAND}/AppCatalog;->getListFile()Ljava/io/File;
+             move-result-object v0
+             invoke-static {{v0}}, Lorg/barqos/wayland/Catalog;->read(Ljava/io/File;)Ljava/util/List;
+             move-result-object v0
+             if-eqz v0, :barq_unread
+             return-object v0
+             :barq_unread
+             sget-object v0, {WAYLAND}/core/CatalogJson;->INSTANCE:{WAYLAND}/core/CatalogJson;"""),
+            # packages/apps/PcWayland 0012: a screen that has not changed.
+            (f'{WAYLAND}/DisplaySync;->pushAll()V',
+             f'invoke-static/range {{v10 .. v18}}, {WAYLAND}/NativeCompositor;->nativeSetDisplay(IIIFIIIII)V',
+             'invoke-static/range {v10 .. v18}, Lorg/barqos/wayland/Displays;->set(IIIFIIIII)V'),
+            (f'{WAYLAND}/DisplaySync;->pushAll()V',
+             f'invoke-static {{v3}}, {WAYLAND}/NativeCompositor;->nativeRemoveDisplay(I)V',
+             'invoke-static {v3}, Lorg/barqos/wayland/Displays;->remove(I)V'),
+            # packages/apps/PcWayland 0013: the process of all windows stays when the memory gets short, and sound comes first.
+            (f'{WAYLAND}/CompositorService;->onCreate()V',
+             f'invoke-direct {{p0}}, {WAYLAND}/CompositorService;->tryStart()V',
+             f'invoke-static {{}}, Lorg/barqos/wayland/Keep;->important()V\ninvoke-direct {{p0}}, {WAYLAND}/CompositorService;->tryStart()V'),
+            (f'{WAYLAND}/AudioOut;->run()V', '.registers 7', '.registers 7\ninvoke-static {}, Lorg/barqos/wayland/Keep;->sound()V'),
+            (f'{WAYLAND}/MicIn;->run()V', '.registers 5', '.registers 5\ninvoke-static {}, Lorg/barqos/wayland/Keep;->sound()V'),
         ),
     },
     'SystemUI': {
