@@ -20,6 +20,8 @@ Windows بضغطة لكل واحد، والجهاز بينزّلها من أصح
   والقديم بيفضل موجود لحد ما الجديد يشتغل.
 - **برامج Windows بقت أخف بكتير**: Chrome كان بياخد 5 جيجا من الذاكرة أول ما يفتح، والنظام بيقفل باقي التطبيقات علشان يكفّيه. دلوقتي
   بياخد أقل من جيجا، وبيفتح أسرع. ده بيخص كل البرامج المبنية زيه، ومعاها أغلب البرامج الكبيرة.
+- **الفيديو في Chrome وباقي متصفحات Windows** بيشتغل؛ كان المتصفح بيقفل كله مع أول فيديو. والشاشة مش بتطفي وإنت بتتفرج.
+- **40 وظيفة ناقصة** كانت البرامج المشهورة بتطلبها من Windows اتضافت، علشان البرنامج ما يقفلش لما يحتاجها.
 - **برامج Windows بتظهر في قائمة ابدأ** كلها، حتى اللي متثبتة من قبل التحديث.
 - **نوافذ Chrome واللي زيه بتتحرك** مع الماوس زي باقي النوافذ، حتى وهي مكبّرة أو بعرض الشاشة. اسحبها لفوق تتكبّر، ولجنب تاخد النص.
 - لو برنامج Windows أو Mac أو Ubuntu سحب الذاكرة كلها بيتقفل هو لوحده، وباقي تطبيقاتك بتفضل مفتوحة.
@@ -73,6 +75,8 @@ Everything of yours stays.
   checks all of the new system before it uses it, and keeps the old one until the new one runs.
 - **Windows programs are far lighter**: Chrome took 5 GB of memory as soon as it opened, and the system closed other apps to make room. Now
   it takes less than one, and opens faster. This goes for all programs made like it, and in part for most large ones.
+- **Films in Chrome and other browsers for Windows** play; the whole browser ended with the first one. And the screen stays on while you watch.
+- **40 functions that well-known programs want from Windows** were missing and are there now, so a program does not end when it needs one.
 - **Windows programs show in the start menu**, all of them, also those installed before this update.
 - **Windows of Chrome and programs like it move** with the mouse like all others, also when they are maximized or as wide as the screen. Pull
   one to the top to maximize it, or to a side for half of the screen.
