@@ -77,6 +77,25 @@ ready.
 
 The store that is there from the start is F-Droid, with free and open apps.
 
+## 7. Updates
+
+An installed computer looks for a new version every few hours and tells you when there is one. To look at once: **Settings > System >
+System updates > Check for updates**.
+
+1. Press **Download**. It is about 2 GB, and goes on by itself where it stopped when the connection breaks. You can minimize the window
+   meanwhile; closing it stops the download until you press the button again.
+2. Press **Install update**. You can go on using the computer meanwhile.
+3. Press **Restart**. This one start takes longer.
+
+Your apps, files, accounts and settings stay, and so does what you turned on in the App center. The disk needs about 4.5 GB of free space
+for it.
+
+**If the new version does not start** twice in a row, the computer goes back to the one before by itself. Barq OS' start menu keeps that one as an
+entry of its own.
+
+**From a file:** download `BarqOS-….-update.tar` from the [releases](https://github.com/ZiadAliGamal/barq-os/releases/latest) and choose it
+under **System updates**. The computer only takes updates that are signed with the key it was installed with.
+
 ## Not in this version
 
 - **Netflix and the like** do not play in their apps (no Widevine).

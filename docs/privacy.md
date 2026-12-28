@@ -14,6 +14,7 @@ are sent. Logs stay on the computer; when you save them in **Diagnostics**, they
 | Where you are | Only if you turn on the **online location service** in the setup or in microG's settings, and an app asks: it sends the Wi-Fi networks around | `api.positon.xyz` |
 | The list of apps | When F-Droid looks for updates | `f-droid.org` and its mirrors |
 | Firmware that may not be handed on | Once, only with certain chips (some Broadcom Wi-Fi and Bluetooth, some touchscreens, the camera of some MacBooks) | Public collections on `github.com`; `updates.cdn-apple.com` |
+| Is there a new version of Barq OS? | Every 3 hours on an installed computer, and when you open **System updates** | The list in our [releases](https://github.com/ZiadAliGamal/barq-os/releases/latest) on `github.com`. Nothing that tells the computer or you apart goes along with it, and nothing is downloaded before you press **Download** |
 | The browser's own data | While Chromium is used | Google's update service |
 | Google Play | Only when you turn it on in the App center | `dl.google.com` for the download. From then on Google's services talk to Google as on every phone that has them, and [Google's rules](https://policies.google.com/privacy) apply to that |
 | ARM translator | Only when you turn it on in the App center | `dl.google.com`, `codeload.github.com` |
@@ -22,9 +23,6 @@ are sent. Logs stay on the computer; when you save them in **Diagnostics**, they
 
 Mac programs, when you turn them on, come from `objectstorage.eu-frankfurt-1.oraclecloud.com`, where their makers keep them, and Ubuntu's
 addresses.
-
-**System updates** reads our list on GitHub (`ZiadAliGamal/barq_updates`), and only when you open it. No identifier of the computer or of
-you goes along with it.
 
 microG is in the system so that apps find what they expect of Google's services. Its registration with Google and its push messages are
 off until you switch them on in its settings. Google's own services take its place when you turn on Google Play, and it comes back when you
@@ -57,6 +55,7 @@ Websites, and apps that you install, have their own rules. **Settings > Security
 | موقعك | فقط إذا فعّلت **خدمة الموقع عبر الإنترنت** أثناء الإعداد أو من إعدادات microG وطلب تطبيق موقعك: تُرسَل إليها شبكات Wi-Fi المحيطة | <span dir="ltr">`api.positon.xyz`</span> |
 | قائمة التطبيقات | عندما يبحث F-Droid عن تحديثات | <span dir="ltr">`f-droid.org`</span> والمرايا التابعة له |
 | برامج تشغيل ثابتة لا يُسمح بتوزيعها | مرة واحدة، ومع شرائح معينة فقط (بعض شرائح Broadcom للواي فاي والبلوتوث، وبعض شاشات اللمس، وكاميرا بعض أجهزة MacBook) | مجموعات عامة على <span dir="ltr">`github.com`</span>، و<span dir="ltr">`updates.cdn-apple.com`</span> |
+| هل يوجد إصدار جديد من برق؟ | كل 3 ساعات على الكمبيوتر المثبَّت عليه، وعندما تفتح **تحديثات النظام** | القائمة الموجودة في [إصداراتنا](https://github.com/ZiadAliGamal/barq-os/releases/latest) على <span dir="ltr">`github.com`</span>. لا يُرسَل معها أي معرّف لك أو للكمبيوتر، ولا يُنزَّل شيء قبل أن تضغط **تنزيل** |
 | بيانات المتصفح نفسه | أثناء استخدام Chromium | خدمة تحديثات Google |
 | Google Play | فقط عندما تفعّله من مركز التطبيقات | <span dir="ltr">`dl.google.com`</span> للتنزيل. بعد ذلك تتصل خدمات Google بخوادم Google كما في أي هاتف يحتويها، وتنطبق عليها [قواعد Google](https://policies.google.com/privacy) |
 | مترجم ARM | فقط عندما تفعّله من مركز التطبيقات | <span dir="ltr">`dl.google.com`</span> و<span dir="ltr">`codeload.github.com`</span> |
@@ -64,9 +63,6 @@ Websites, and apps that you install, have their own rules. **Settings > Security
 | برامج Windows | فقط عندما تفعّلها أو تثبّت جزءًا منها من الإعدادات | <span dir="ltr">`dl.winehq.org`</span> و<span dir="ltr">`download.microsoft.com`</span> و<span dir="ltr">`download.visualstudio.microsoft.com`</span> و<span dir="ltr">`github.com`</span> و<span dir="ltr">`raw.githubusercontent.com`</span> و<span dir="ltr">`www.nuget.org`</span> و<span dir="ltr">`files.pythonhosted.org`</span> وعناوين Ubuntu |
 
 عندما تفعّل برامج Mac تُنزَّل من <span dir="ltr">`objectstorage.eu-frankfurt-1.oraclecloud.com`</span> حيث يضعها صانعوها، ومن عناوين Ubuntu.
-
-تقرأ صفحة **تحديثات النظام** قائمتنا على GitHub (<span dir="ltr">`ZiadAliGamal/barq_updates`</span>)، وفقط عندما تفتحها، ولا يُرسَل معها أي
-معرّف لك أو للكمبيوتر.
 
 يوجد microG في النظام لتجد التطبيقات ما تتوقعه من خدمات Google. تسجيله لدى Google ورسائله الفورية متوقفة حتى تفعّلها من إعداداته. عندما
 تفعّل Google Play تحل خدمات Google نفسها محله، ويعود هو عندما تزيلها.

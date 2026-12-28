@@ -75,7 +75,8 @@ computer. It shows how fast each is beside the others, and what works in them: s
   are there too, each with a switch.
 - **Barq Connect**: your phone is the computer's touchpad, keyboard and remote control, and sends files and text both ways, inside your
   own network. It speaks the same languages, and offers to change to the computer's.
-- **Its own updates**, signed with its own key.
+- **Updates with one press**: the computer tells you when a new version is there, and your apps and files stay. If the new version does not
+  start, the one before comes back by itself. [How](docs/install.md#7-updates).
 - **Nothing about you leaves the computer.** The code that sent statistics is taken out, not only switched off: [privacy](docs/privacy.md).
 
 ## Large programs in numbers
@@ -141,7 +142,7 @@ What the drivers inside can do. It has been tried on few real computers so far, 
 | [barq_device_pc_x86_64](https://github.com/ZiadAliGamal/barq_device_pc_x86_64) | The system for PCs and its start menu |
 | [barq_vendor_pc_ui](https://github.com/ZiadAliGamal/barq_vendor_pc_ui) | Look, languages, wallpapers, and the App center |
 | [barq_connect_android](https://github.com/ZiadAliGamal/barq_connect_android) | The phone app |
-| [barq_updates](https://github.com/ZiadAliGamal/barq_updates) | The list of updates that every Barq OS computer reads |
+| [barq_updates](https://github.com/ZiadAliGamal/barq_updates) | The list of updates for the first versions; later ones read it in the releases here |
 
 - [Build the ISO yourself](docs/build.md): one command, about an hour.
 - [Publish a release](docs/release.md): one button on GitHub.

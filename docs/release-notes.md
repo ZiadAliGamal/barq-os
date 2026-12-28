@@ -11,14 +11,19 @@
 **التطبيقات:** تطبيقات أندرويد، وكمان المعمولة لمعالجات ARM ‏64 بت. ومن **مركز التطبيقات** بتفعّل Google Play وبرامج Ubuntu وبرامج
 Windows بضغطة لكل واحد، والجهاز بينزّلها من أصحابها. وبرامج Mac موجودة كتجربة: كتير منها بيشتغل، بس مش كلها.
 
+**عندك برق على الجهاز؟** مش محتاج تنزّل حاجة من هنا: افتح **الإعدادات ← النظام ← تحديثات النظام** وحدّث بضغطة، وكل حاجتك بتفضل زي ما هي.
+
 **اللي اتصلح في النسخة دي:**
 
-- **PUBG Mobile** بتفتح: فعّل **مترجم ARM** من مركز التطبيقات. وبيشغّل كمان التطبيقات القديمة المعمولة لـ ARM ‏32 بت.
-- **Google Chrome** بيتثبت من ملفه الأصلي ويشتغل، نسخة Windows ونسخة Mac.
-- برامج Mac أكتر بتفتح، ولو برنامج قفل على طول بيظهر لك إشعار بكده بدل ما تستنى.
-- الإشعارات الجديدة بتظهر على الشمال مع العربي، وإشعار الفيديو أو الصوت الشغال له مكانه في الشريط من غير ما يغطي على حاجة.
-- **Barq Connect** بقى في قائمة ابدأ.
-- إصلاحات كتير جديدة في أساس النظام: الصوت والكاميرا وBluetooth وشاشات اللمس والطباعة والملفات.
+- **التحديث من جوه النظام**: لما ينزل إصدار جديد بيجيلك إشعار، وبتنزّله وتثبّته من **تحديثات النظام**. ولو النت قطع بيكمّل من مكانه.
+- **برامج Windows بقت أخف بكتير**: Chrome كان بياخد 5 جيجا من الذاكرة أول ما يفتح، والنظام بيقفل باقي التطبيقات علشان يكفّيه. دلوقتي
+  بياخد أقل من جيجا، وبيفتح أسرع. ده بيخص كل البرامج المبنية زيه، ومعاها أغلب البرامج الكبيرة.
+- **برامج Windows بتظهر في قائمة ابدأ** كلها، حتى اللي متثبتة من قبل التحديث.
+- **نوافذ Chrome واللي زيه بتتحرك** مع الماوس زي باقي النوافذ، حتى وهي مكبّرة أو بعرض الشاشة. اسحبها لفوق تتكبّر، ولجنب تاخد النص.
+- لو برنامج Windows أو Mac أو Ubuntu سحب الذاكرة كلها بيتقفل هو لوحده، وباقي تطبيقاتك بتفضل مفتوحة.
+- لوحة الإشعارات مع العربي بتفتح في مكانها على طول.
+- البرامج المعمولة بـ ‎.NET 5 لحد 10 بتشتغل من غير ما تثبّتلها حاجة.
+- بعد تحديث النظام، الجزء بتاع برامج Windows وMac بيتحدّث لوحده.
 
 **المميزات:**
 
@@ -55,14 +60,22 @@ first real one. Back up your files before you install it.
 **Apps:** Android's, also those made only for 64-bit ARM processors. The **App center** turns on Google Play, Ubuntu programs and Windows
 programs with one press each; the computer downloads them from their makers. Mac programs are there as an experiment: many run, but not all.
 
+**Is Barq OS on your computer already?** You need nothing from here: open **Settings > System > System updates** and update with one press.
+Everything of yours stays.
+
 **Mended in this version:**
 
-- **PUBG Mobile** opens: turn on **ARM translator** in the App center. It also runs old apps made for 32-bit ARM.
-- **Google Chrome** installs from its own file and works, both the one for Windows and the one for Mac.
-- More Mac programs open, and one that closes at once says so in a notification.
-- New notifications come from the left in languages from right to left, and the chip of a playing video or sound has its own place in the bar.
-- **Barq Connect** is in the start menu.
-- Many corrections in the base of the system: sound, cameras, Bluetooth, touch screens, printing and files.
+- **Updates from inside the system**: a notification tells you about a new version, and **System updates** downloads and installs it. A
+  download goes on where it was when the connection breaks.
+- **Windows programs are far lighter**: Chrome took 5 GB of memory as soon as it opened, and the system closed other apps to make room. Now
+  it takes less than one, and opens faster. This goes for all programs made like it, and in part for most large ones.
+- **Windows programs show in the start menu**, all of them, also those installed before this update.
+- **Windows of Chrome and programs like it move** with the mouse like all others, also when they are maximized or as wide as the screen. Pull
+  one to the top to maximize it, or to a side for half of the screen.
+- A Windows, Mac or Ubuntu program that takes all of the memory is ended itself; the rest of your apps stay open.
+- The list of notifications opens in its place at once in languages from right to left.
+- Programs made with .NET 5 to 10 run without installing anything for them.
+- After an update of the system, the part for Windows and Mac programs brings itself up to date.
 
 **Features:**
 

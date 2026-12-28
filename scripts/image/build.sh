@@ -12,8 +12,9 @@
 #   system    system.img (remaster.py; most of the time goes here, into packing), and a key for the kernel's modules
 #   kernel    our names, our crash screen and that key's certificate in the kernel
 #   iso       the ISO, signed, checked for what is left of the base, and its checksum
+#   update    the package with which installed computers go to this version, and the list that tells them about it
 #
-# For Ubuntu 24.04 on x86_64, as root: 8 GB of RAM, 30 GB of disk, about an hour on two cores. --work (default: ./work) is
+# For Ubuntu 24.04 on x86_64, as root: 8 GB of RAM, 35 GB of disk, about an hour on two cores. --work (default: ./work) is
 # where everything goes; nothing of it belongs in Git. Two things have to be there before:
 #   ANDROID_HOME   an Android SDK with build-tools;37.0.0, platforms;android-37.0, ndk;29.0.14206865 and accepted licenses
 #   BARQ_KEYS      the folder of your Secure Boot key (default: ~/barq-keys, made on the first run). Back it up: installed
@@ -93,11 +94,11 @@ while (($#)); do
     --work) WORK=$2; shift 2 ;;
     --stamp) STAMP=$2; shift 2 ;;
     -h | --help) sed -n '2,/^set /p' "$0" | sed '$d; s/^# \{0,1\}//'; exit ;;
-    fetch | tools | programs | windows | apps | art | system | kernel | iso) STAGES+=("$1"); shift ;;
+    fetch | tools | programs | windows | apps | art | system | kernel | iso | update) STAGES+=("$1"); shift ;;
     *) echo "build.sh: what is $1? See --help" >&2; exit 2 ;;
     esac
 done
-((${#STAGES[@]})) || STAGES=(fetch tools programs windows apps art system kernel iso)
+((${#STAGES[@]})) || STAGES=(fetch tools programs windows apps art system kernel iso update)
 
 mkdir -p "$WORK"
 WORK=$(cd "$WORK" && pwd)
@@ -105,7 +106,11 @@ TREE=$WORK/tree SOURCES=$WORK/sources MODULE_KEY=$WORK/module-key
 KEYS=${BARQ_KEYS:-$HOME/barq-keys}
 DEVICE=$TREE/device/pc/pc_x86_64
 VERSION=$(<"$ROOT/barq_vendor_pc_ui/VERSION")
-OUT=$WORK/dist/BarqOS-$VERSION-${STAMP:0:8}-x86_64.iso
+# With the time: there can be more than one version in a day.
+NAME=$VERSION-${STAMP:0:8}-${STAMP:8}
+OUT=$WORK/dist/BarqOS-$NAME-x86_64.iso
+# Where the files of a version are, once .github/workflows/release.yml has published it: installed computers look there.
+RELEASE_FILES=https://github.com/ZiadAliGamal/barq-os/releases/download/v$NAME
 ENGINE=$(command -v docker || command -v podman || true)
 
 say() { printf '\n==== %s\n' "$*"; }
@@ -293,7 +298,8 @@ stage_system() {
     MKFS_EROFS=$WORK/erofs-utils/mkfs/mkfs.erofs BARQ_SMALI=$WORK/smali BARQ_AVBTOOL=$WORK/avbtool.py \
         "$HERE/remaster.py" "$WORK/release/system.img" "$WORK/system.img" \
         --work "$WORK/remaster" --tree "$TREE" --apps "$WORK/apps" --arm "$WORK/digitalis-prebuilts" --programs "$WORK/programs" \
-        --packages "$WORK/fixes" --licenses "$WORK/licenses" --keys "$MODULE_KEY" --stamp "$STAMP"
+        --packages "$WORK/fixes" --licenses "$WORK/licenses" --keys "$MODULE_KEY" --certificate "$KEYS/pc-secureboot.der" \
+        --stamp "$STAMP"
 }
 
 stage_kernel() {
@@ -320,6 +326,13 @@ stage_iso() {
     (cd "$WORK/dist" && sha256sum "${OUT##*/}" | tee "${OUT##*/}.sha256")
     # A file of a GitHub release has to be smaller than 2 GiB.
     (($(stat -c %s "$OUT") < 2147483648)) || echo "build.sh: $OUT is too large for a GitHub release" >&2
+}
+
+# After the stage iso, out of what that made. $WORK/before may have the changelogs of the version before.
+stage_update() {
+    DUMP_EROFS=$WORK/erofs-utils/dump/dump.erofs "$HERE/update_package.py" "$WORK/dist/BarqOS-$NAME-update.tar" \
+        --system "$WORK/system.img" --start "$WORK/start/barq" --key "$KEYS/pc-secureboot.key" \
+        --url "$RELEASE_FILES/BarqOS-$NAME-update.tar" --notes "$ROOT/docs/release-notes.md" --before "$WORK/before"
 }
 
 ((EUID == 0)) || die "run it as root: it mounts images"

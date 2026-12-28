@@ -18,6 +18,8 @@ import java.util.Map;
  * center know what to do with it.
  */
 public final class Look {
+    private static String told;
+
     private Look() {
     }
 
@@ -30,9 +32,12 @@ public final class Look {
                 Math.max(75, Math.min(400, now.densityDpi * 100 / 160)), isDark(now) ? 1 : 0, accent(context) & 0xffffff, digits(context)));
     }
 
-    /** For those that are open: the App center tells them. */
+    /** For those that are open: the App center tells them. Most changes of the configuration are only a window's new size. */
     public static void changed(Context context) {
         Configuration now = context.getResources().getConfiguration();
+        String look = isDark(now) + " " + now.densityDpi + " " + accent(context);
+        if (look.equals(told)) return;
+        told = look;
         context.sendBroadcast(new Intent("org.barqos.apps.action.LOOK").setPackage("org.barqos.apps")
                 .putExtra("dark", isDark(now)).putExtra("density", now.densityDpi).putExtra("accent", accent(context)));
     }

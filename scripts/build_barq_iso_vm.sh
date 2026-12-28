@@ -8,7 +8,7 @@
 #     tools    the Fedora build container, Mesa's shader compilers, Rust
 #     prepare  keys, firmware, kernel, browser, X11 bundle, ARM bridge, boot animation
 #     system   system.img
-#     iso      the ISO and the update package
+#     iso      the ISO, and the update package with its list
 #
 # Settings, from the environment:
 #   BARQ_WORK            the work folder (~/barq): tree/, keys/, home/, dist/
@@ -120,7 +120,7 @@ write_manifests() {
 copy_ours() {
     [[ -d $ROOT/barq_device_pc_x86_64 ]] || return 0
     mkdir -p device/barq/barq_x86_64 vendor/barq/ui
-    rsync -a --delete --exclude=.git "$ROOT/barq_device_pc_x86_64/" device/barq/barq_x86_64/
+    rsync -a --delete --exclude=.git --exclude=/keys "$ROOT/barq_device_pc_x86_64/" device/barq/barq_x86_64/
     rsync -a --delete --exclude=.git --exclude=/bootanimation/out --exclude=/wallpapers/app/res/drawable-nodpi \
         "$ROOT/barq_vendor_pc_ui/" vendor/barq/ui/
 }
@@ -210,6 +210,8 @@ inside_prepare() {
     local pc=device/pc/pc_x86_64
     say "Keys"
     make_keys
+    # The system carries it: whose updates it takes.
+    install -D -m 644 "$PC_SECUREBOOT_KEYS/pc-secureboot.der" device/barq/barq_x86_64/keys/pc-update-key.der
     say "Firmware, microcode, shim"
     $pc/kernel/stage_firmware.sh
     $pc/kernel/fetch_microcode.sh
@@ -229,7 +231,7 @@ check_inputs() {
     local file missing=()
     for file in out/kernel-pc/arch/x86/boot/bzImage out/microcode/GenuineIntel.bin out/pc-x11 out/secureboot/shim/shimx64.efi \
         prebuilts/mesa-build-deps/mesa_clc vendor/barq/ui/bootanimation/out/bootanimation.zip \
-        vendor/barq/ui/wallpapers/app/res/drawable-nodpi/logo_night.jpg \
+        vendor/barq/ui/wallpapers/app/res/drawable-nodpi/logo_night.jpg device/barq/barq_x86_64/keys/pc-update-key.der \
         vendor/pc/firmware vendor/pc-a11y-local vendor/pc-chromium-local/Android.bp; do
         [[ -e $file ]] || missing+=("$file")
     done
@@ -266,6 +268,9 @@ inside_iso() {
     say "Update package"
     python3 device/pc/pc_x86_64/iso/make_update.py update "$DIST/BarqOS-update-$stamp.tar" --system $image --flavor microg \
         --bootloader --version "$stamp"
+    # docs/release.md says where these files go.
+    python3 "$ROOT/scripts/image/update_package.py" "$DIST/BarqOS-update-$stamp.tar" --notes "$ROOT/docs/release-notes.md" \
+        --url "https://github.com/ZiadAliGamal/barq-os/releases/download/v1.0-$stamp/BarqOS-update-$stamp.tar"
     # Every commit this build was made from: it can be made again later.
     repo manifest -r -o "$DIST/BarqOS-$stamp-sources.xml"
     (cd "$DIST" && sha256sum "$ISO" "BarqOS-update-$stamp.tar" > SHA256SUMS && ls -lh "$ISO" "BarqOS-update-$stamp.tar")

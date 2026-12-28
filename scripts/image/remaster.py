@@ -2,7 +2,8 @@
 """Make Barq OS' system image out of the base's finished one: nothing of Android is compiled again.
 
   sudo scripts/image/remaster.py SYSTEM.img OUT.img --work DIR --tree TREE --apps DIR --arm DIR
-                                 --programs DIR --licenses DIR --keys DIR [--packages DIR] [--stamp YYYYMMDDHHMM] [--keep]
+                                 --programs DIR --licenses DIR --keys DIR --certificate FILE.der
+                                 [--packages DIR] [--stamp YYYYMMDDHHMM] [--keep]
 
 SYSTEM.img is the image of the base's release, ext4 or EROFS. It is mounted with a layer on top, changed, and packed again:
 
@@ -118,8 +119,6 @@ VENDOR_FILE = 'u:object_r:vendor_file:s0'
 
 PLACEMENT = 'Landroidx/compose/ui/layout/Placeable$PlacementScope;->'
 PLACED = 'Landroidx/compose/ui/layout/Placeable$PlacementScope;Landroidx/compose/ui/layout/Placeable;II'
-UPDATES = 'https://raw.githubusercontent.com/mateusseiboth/lineage-pc-updates/main/'
-OUR_UPDATES = 'https://raw.githubusercontent.com/ZiadAliGamal/barq_updates/main/'
 
 
 def popups_under_their_button(dex):
@@ -170,12 +169,6 @@ def one_color_family(arguments):
     return lambda dex: dex.share_case(f'Lcom/android/systemui/monet/ColorScheme;-><init>({arguments})V', {tonal_spot: cmf, vibrant: cmf})
 
 
-def own_updates(dex):
-    """packages/apps/PcInstaller 0002: System updates read Barq OS' list. The query only fills up the length."""
-    for name in ('README.md', 'updates.json'):
-        dex.change_string(UPDATES + name, f'{OUR_UPDATES}{name}?barq=1')
-
-
 # Where the phone panel's QR code led, and where it leads. The question mark only fills up the length, which the code counts on.
 PHONE_APP = ('https://play.google.com/store/apps/details?id=br.com.capivapp.connect',
              'https://github.com/ZiadAliGamal/barq_connect_android/releases/latest?')
@@ -215,7 +208,7 @@ CODE = {
         'Ljava/util/List;ZIDLcom/google/ux/material/libmonet/dynamiccolor/ColorSpec$SpecVersion;'
         'Lcom/google/ux/material/libmonet/dynamiccolor/DynamicScheme$Platform;')}),
     'system/system_ext/priv-app/LineageSetupWizard/LineageSetupWizard.apk': ('speed', {'classes.dex': setup_choices}),
-    'system/system_ext/priv-app/PcInstaller/PcInstaller.apk': ('speed', {'classes.dex': own_updates}),
+    'system/system_ext/priv-app/PcInstaller/PcInstaller.apk': ('speed', {}),
     'system/system_ext/priv-app/PcFiles/PcFiles.apk': ('speed', {'classes.dex': file_colors}),
     'system/system_ext/priv-app/PcDiagnostics/PcDiagnostics.apk': ('verify', {'classes.dex': tester_colors}),
     # All of its own code, but not the libraries in it: every window of a Linux or Windows program goes through it.
@@ -323,9 +316,12 @@ PAGES = {'Etar': {'res/layout-land/all_in_one.xml': month_above_days}}
 SHELL, LAUNCHER = 'Lcom/android/wm/shell', 'Lcom/android/launcher3'
 CONTROLLER = f'{SHELL}/desktopmode/desktopfirst/DesktopDisplayModeController;'
 TASKS = f'{SHELL}/desktopmode/DesktopTasksController;'
+REQUESTS = f'{SHELL}/desktopmode/desktoptaskshandlers/DesktopTasksTransitionHandler;'
+WAYLAND = 'Lorg/lineageos/pcwayland'
 HEADER = f'{SHELL}/windowdecor/viewholder/AppHeaderViewHolder'
 CARDS = 'Lcom/android/systemui/desktop/DesktopHeadsUpCardsWindow;'
 ENTRY = 'Lcom/android/systemui/statusbar/notification/collection/NotificationEntry;'
+STACK = 'Lcom/android/systemui/statusbar/notification/stack/ui/viewmodel'
 THEME = 'Lcom/android/systemui/theme/ThemeOverlayController;'
 LANGUAGES = 'Lorg/lineageos/setupwizard/pc/backend/LanguageBackend;'
 LOCALES = 'Lcom/android/settings/localepicker/SystemLocalePickerFragment$SearchFilter;'
@@ -340,6 +336,8 @@ IS_MIRRORED = f"""iget v0, p0, {CELLS}->mContainerType:I
              invoke-virtual {{v0}}, {LAUNCHER}/ShortcutAndWidgetContainer;->invertLayoutHorizontally()Z
              move-result v0"""
 INSTALLER = 'Lorg/lineageos/pcinstaller'
+UPDATES = 'https://raw.githubusercontent.com/mateusseiboth/lineage-pc-updates/main/'
+OUR_UPDATES = 'https://github.com/ZiadAliGamal/barq-os/releases/latest/download/'
 PRINT = 'Lorg/lineageos/pcprint'
 TASKS_UI = 'Lorg/lineageos/pctaskmanager/ui'
 TASKS_CORE = 'Lorg/lineageos/pctaskmanager/core'
@@ -424,6 +422,10 @@ LONGER = {
              invoke-static {{p0, p1, p2, v0}}, Lorg/barqos/server/LanguageKeys;->see({KEYS}Landroid/os/IBinder;Landroid/view/KeyEvent;I)V"""),
         ),
         'classes3.dex': (
+            # frameworks/base 0019: a window that draws its own title bar goes over the edge of the screen like all others.
+            ('Lcom/android/server/wm/AppTaskImpl;->validateTaskMoveRequest(ILandroid/graphics/Rect;Lcom/android/server/wm/Task;IILjava/lang/String;)I',
+             'invoke-virtual {p1, p2}, Landroid/graphics/Rect;->contains(Landroid/graphics/Rect;)Z',
+             'invoke-static {p1, p2, v1}, Lorg/barqos/server/Windows;->fits(Landroid/graphics/Rect;Landroid/graphics/Rect;I)Z'),
             # frameworks/base 0010: a damaged file with times of apps goes, instead of stopping the start.
             (f'{USAGE}/UsageStatsDatabase;->readLocked(Landroid/util/AtomicFile;{USAGE}/IntervalStats;Z)V',
              f"""invoke-static {{p1, p2, v0, p0, p3}}, {USAGE}/UsageStatsDatabase;->readLocked(Landroid/util/AtomicFile;{USAGE}/IntervalStats;I{USAGE}/PackagesTokenData;Z)Z
@@ -588,6 +590,32 @@ LONGER = {
             (f'{INSTALLER}/tour/TourArtKt$INKS$1;->invoke(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;',
              'const-wide p0, 0xff23202bL', 'const-wide p0, 0xff0f172aL'),
             (None, 'https://github.com/mateusseiboth/android_device_pc_x86_64/issues', 'https://github.com/ZiadAliGamal/barq-os/issues'),
+            # 0002: System updates reads the list that comes with the newest release (update_package.py), and what is new in
+            # Arabic on a system in Arabic.
+            (None, f'{UPDATES}updates.json', f'{OUR_UPDATES}updates.json'),
+            (f'{INSTALLER}/InstallerViewModel$loadChangelog$1;->invokeSuspend(Ljava/lang/Object;)Ljava/lang/Object;',
+             f'const-string v0, "{UPDATES}README.md"',
+             f"""invoke-static {{}}, Ljava/util/Locale;->getDefault()Ljava/util/Locale;
+             move-result-object v0
+             invoke-virtual {{v0}}, Ljava/util/Locale;->getLanguage()Ljava/lang/String;
+             move-result-object v0
+             const-string v4, "ar"
+             invoke-virtual {{v4, v0}}, Ljava/lang/String;->equals(Ljava/lang/Object;)Z
+             move-result v4
+             const-string v0, "{OUR_UPDATES}changelog.md"
+             if-eqz v4, :barq_other
+             const-string v0, "{OUR_UPDATES}changelog.ar.md"
+             :barq_other"""),
+            # 0010: a broken connection does not end the download of an update.
+            (f'{INSTALLER}/PackageDownload;->run(){INSTALLER}/core/DaemonResult;',
+             f'invoke-virtual {{p0}}, {INSTALLER}/PackageDownload;->fetch()V',
+             f'invoke-static {{p0}}, Lorg/barqos/installer/Patience;->fetch({INSTALLER}/PackageDownload;)V'),
+            # 0011: there is one edition, so no word about it, neither with the installed version nor with the new one.
+            (f'{INSTALLER}/ui/CommonKt;->installedSystem({INSTALLER}/core/FlowState;Landroidx/compose/runtime/GapComposer;)Ljava/lang/String;',
+             'filled-new-array {v6, v3}, [Ljava/lang/String;', 'filled-new-array {v6}, [Ljava/lang/String;'),
+            (f'{INSTALLER}/ui/UpdateScreensKt$$ExternalSyntheticLambda16;->invoke(Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;)'
+             'Ljava/lang/Object;',
+             'filled-new-array {v2, v1, v3, p2}, [Lkotlin/Pair;', 'filled-new-array {v2, v1, p2}, [Lkotlin/Pair;'),
         ),
     },
     'PcFiles': {
@@ -658,7 +686,35 @@ LONGER = {
             ('Lorg/lineageos/pcwayland/WindowActivity;->onConfigurationChanged(Landroid/content/res/Configuration;)V',
              'invoke-direct {p0}, Lorg/lineageos/pcwayland/WindowActivity;->sendStates()V',
              'invoke-direct {p0}, Lorg/lineageos/pcwayland/WindowActivity;->sendStates()V\n'
-             'invoke-virtual {p0}, Lorg/lineageos/pcwayland/WindowActivity;->updateTaskDescription()V'),
+             'invoke-static {p0, p1}, Lorg/barqos/wayland/TitleBar;->needs(Landroid/content/Context;Landroid/content/res/Configuration;)Z\n'
+             'move-result p1\nif-eqz p1, :barq_same\n'
+             'invoke-virtual {p0}, Lorg/lineageos/pcwayland/WindowActivity;->updateTaskDescription()V\n:barq_same'),
+            # packages/apps/PcWayland 0007: a window that draws its own title bar moves like all others.
+            (f'{WAYLAND}/WaylandView;->startDrag(I{WAYLAND}/TaskBounds;)V',
+             f'iput-object v1, p0, {WAYLAND}/WaylandView;->drag:{WAYLAND}/TaskDrag;',
+             f"""iput-object v1, p0, {WAYLAND}/WaylandView;->drag:{WAYLAND}/TaskDrag;
+             invoke-static/range {{v1 .. v7}}, Lorg/barqos/wayland/Drag;->begin({WAYLAND}/TaskDrag;{WAYLAND}/TaskBounds;IFFFLandroid/view/View;)V"""),
+            (f'{WAYLAND}/WaylandView;->onDrag({WAYLAND}/TaskDrag;Landroid/view/MotionEvent;)Z',
+             'const/4 v0, 0x1',
+             f"""const/4 v0, 0x1
+             invoke-static {{p1, p2}}, Lorg/barqos/wayland/Drag;->onEvent({WAYLAND}/TaskDrag;Landroid/view/MotionEvent;)Z
+             move-result v1
+             if-nez v1, :barq_moved"""),
+            (f'{WAYLAND}/WaylandView;->onDrag({WAYLAND}/TaskDrag;Landroid/view/MotionEvent;)Z',
+             'invoke-interface {p1, v1, v2}, Lkotlin/jvm/functions/Function2;->invoke(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;',
+             'invoke-interface {p1, v1, v2}, Lkotlin/jvm/functions/Function2;->invoke(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;\n'
+             ':barq_moved'),
+            # A maximized window is not one of several for Android: the button in its own title bar did not bring it back.
+            (f'{WAYLAND}/TaskBounds;->isMaximized()Z', 'if-eqz v0, :cond_18', 'nop'),
+            # packages/apps/PcWayland 0008: a program that asks for the focus and has it changes nothing.
+            (f'{WAYLAND}/WindowActivity;->moveTaskToFront()V',
+             '.registers 5',
+             """.registers 5
+             invoke-static {p0}, Lorg/barqos/wayland/Front;->has(Landroid/app/Activity;)Z
+             move-result v0
+             if-eqz v0, :barq_behind
+             return-void
+             :barq_behind"""),
         ),
     },
     'SystemUI': {
@@ -685,6 +741,18 @@ LONGER = {
              'invoke-virtual {v2, v1}, Landroid/view/ViewPropertyAnimator;->translationX(F)Landroid/view/ViewPropertyAnimator;'),
         ),
         'classes2.dex': (
+            # frameworks/base 0017: the list of notifications opens in its panel. Its place, counted from the left of the screen, was
+            # taken for one from the right in Arabic: the list was on the other side of the screen until the panel had opened.
+            (f'{STACK}/SharedNotificationContainerViewModel$configurationBasedDimensions$4;->invokeSuspend(Ljava/lang/Object;)Ljava/lang/Object;',
+             f'sget-object p0, {STACK}/SharedNotificationContainerViewModel$HorizontalPosition$EdgeToEdge;->INSTANCE:'
+             f'{STACK}/SharedNotificationContainerViewModel$HorizontalPosition$EdgeToEdge;',
+             f"""invoke-static {{v2, v3}}, Lorg/barqos/systemui/Sides;->start(II)I
+             move-result p1
+             invoke-static {{v2, v3}}, Lorg/barqos/systemui/Sides;->end(II)I
+             move-result v3
+             move v2, p1
+             sget-object p0, {STACK}/SharedNotificationContainerViewModel$HorizontalPosition$EdgeToEdge;->INSTANCE:"""
+             f'{STACK}/SharedNotificationContainerViewModel$HorizontalPosition$EdgeToEdge;'),
             # frameworks/base 0014: the date in the bar is made again from time to time: a change of the language can come before the
             # texts have changed, and it stayed in the old one.
             ('Lcom/android/systemui/statusbar/policy/VariableDateViewController$intentReceiver$1;->onReceive('
@@ -713,6 +781,23 @@ LONGER = {
              f"""invoke-virtual {{v0, v1}}, {SHELL}/sysui/ShellController;->addUserChangeListener({SHELL}/sysui/UserChangeListener;)V
              invoke-static {{p0}}, Lorg/barqos/systemui/DisplayModeKeeper;->watch({CONTROLLER})V
              return-void"""),
+            # frameworks/base 0018: a window that says itself where it wants to be is there at once.
+            (f'{REQUESTS}->handleRequest(Landroid/os/IBinder;Landroid/window/TransitionRequestInfo;)Landroid/window/WindowContainerTransaction;',
+             'invoke-virtual {v0}, Landroid/window/TransitionRequestInfo$RequestedLocation;->getDisplayId()I',
+             'invoke-static/range {p1 .. p2}, Lorg/barqos/systemui/Slide;->expect(Landroid/os/IBinder;Landroid/window/TransitionRequestInfo;)V\n'
+             'invoke-virtual {v0}, Landroid/window/TransitionRequestInfo$RequestedLocation;->getDisplayId()I'),
+            (f'{TASKS}->handleFreeformTaskPlacement(Landroid/app/ActivityManager$RunningTaskInfo;Landroid/os/IBinder;ILjava/lang/Integer;'
+             f'Landroid/graphics/Rect;I{SHELL}/desktopmode/DesktopModeEventLogger$Companion$EnterReason;Z)Landroid/window/WindowContainerTransaction;',
+             'const-string v0, "handleFreeformTaskPlacement decided placement bounds to be %s"',
+             """invoke-static {v14, v7}, Lorg/barqos/systemui/Slide;->place(Landroid/graphics/Rect;Landroid/app/ActivityManager$RunningTaskInfo;)Landroid/graphics/Rect;
+             move-result-object v14
+             const-string v0, "handleFreeformTaskPlacement decided placement bounds to be %s"
+             """),
+            (f'{REQUESTS}->startAnimation(Landroid/os/IBinder;Landroid/window/TransitionInfo;Landroid/view/SurfaceControl$Transaction;'
+             f'Landroid/view/SurfaceControl$Transaction;{SHELL}/transition/Transitions$TransitionFinishCallback;)Z',
+             'const/4 p0, 0x0',
+             f"""invoke-static/range {{p1 .. p5}}, Lorg/barqos/systemui/Slide;->play(Landroid/os/IBinder;Landroid/window/TransitionInfo;Landroid/view/SurfaceControl$Transaction;Landroid/view/SurfaceControl$Transaction;{SHELL}/transition/Transitions$TransitionFinishCallback;)Z
+             move-result p0"""),
             # A window whose app starts again on the next screen keeps its place.
             (f'{TASKS[:-1]}$$ExternalSyntheticLambda8;->invoke(Ljava/lang/Object;)Ljava/lang/Object;',
              """invoke-static {}, Landroid/os/SystemClock;->uptimeMillis()J
@@ -1197,7 +1282,7 @@ def packages(image, folder):
         print(f'   {archive.stem}: {count} files')
 
 
-def newer(image, tree, built):
+def newer(image, tree, built, certificate):
     say('Start scripts and programs that are newer than the release')
     for name, target in VENDOR_FILES.items():
         new = not image.path(target).exists()
@@ -1211,6 +1296,8 @@ def newer(image, tree, built):
         label = os.getxattr(library, LABEL).rstrip(b'\0').decode()
         image.put(f'system/{folder}/{digits.LIBRARY.decode()}', built / f'libbarqdigits-{folder}.so', 0o644, label)
         image.put(f'system/{folder}/libminikin.so', digits.patch(library.read_bytes()))
+    # packages/apps/PcInstaller 0009: whose updates this system takes.
+    image.put('system/system_ext/etc/pc-update-key.der', certificate, 0o644, SYSTEM_FILE)
 
 
 def take_out(image):
@@ -1425,6 +1512,7 @@ def looks(image):
     image.put('system/product/media/bootanimation.zip', UI / 'bootanimation/out/bootanimation.zip')
     image.put('system/product/etc/init/barq-defaults.rc', UI / 'defaults/barq-defaults.rc')
     image.put('system/product/bin/barq-defaults.sh', UI / 'defaults/barq-defaults.sh', 0o755)
+    image.put('system/product/bin/barq-room.sh', UI / 'defaults/barq-room.sh', 0o755)
     image.put('system/product/fonts/GoogleSans-Regular.ttf', UI / 'fonts/GoogleSans-Regular.ttf')
     image.put(f'{LICENSES}/GoogleSans-OFL.txt', UI / 'fonts/OFL.txt')
     name = 'system/product/etc/fonts_customization.xml'
@@ -1831,6 +1919,7 @@ def main():
     ap.add_argument('--tree', type=Path, required=True, help='the patched device/pc/pc_x86_64 is in it')
     ap.add_argument('--licenses', type=Path, required=True, help='folder with the licenses of the firmware')
     ap.add_argument('--keys', type=Path, required=True, help="this build's key for kernel modules (kernel_names.py)")
+    ap.add_argument('--certificate', type=Path, required=True, help='of the Secure Boot key: updates signed with that are taken (.der)')
     ap.add_argument('--stamp', default=datetime.now(timezone.utc).strftime('%Y%m%d%H%M'))
     ap.add_argument('--keep', action='store_true', help='do not pack; leave everything mounted, to look around')
     a = ap.parse_args()
@@ -1844,7 +1933,7 @@ def main():
     try:
         if a.packages:
             packages(image, a.packages)
-        newer(image, a.tree, a.programs)
+        newer(image, a.tree, a.programs, a.certificate)
         take_out(image)
         arm_apps(image, a.arm)
         modules(image)

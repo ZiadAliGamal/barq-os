@@ -19,6 +19,11 @@
 1. افتح [Release the ISO](https://github.com/ZiadAliGamal/barq-os/actions/workflows/release.yml) واضغط **Run workflow** ثم **Run workflow**.
 2. استنى حوالي ساعة. لو علامة العملية بقت خضرا، ملف الـ ISO هيكون في [الإصدارات](https://github.com/ZiadAliGamal/barq-os/releases/latest).
 
+ومن اللحظة دي كل جهاز عليه برق بيشوف الإصدار الجديد في **تحديثات النظام** ويتحدّث بضغطة، من غير ISO ولا فلاشة.
+
+اللي بيظهر للناس هناك لما يضغطوا **الجديد** هو القائمة اللي تحت **اللي اتصلح في النسخة دي** في [ملاحظات الإصدار](release-notes.md)، ونسختها الإنجليزي
+تحت **Mended in this version**. غيّر الاتنين قبل ما تضغط لو في حاجة جديدة.
+
 </div>
 
 # Publishing a release
@@ -31,4 +36,19 @@ with the whole text of `pc-secureboot.pem` (a private key and its certificate, m
 OS only take updates signed with it.
 
 Then, for every release: [Release the ISO](https://github.com/ZiadAliGamal/barq-os/actions/workflows/release.yml) > **Run workflow**.
-It takes about an hour.
+It takes about an hour. From that moment every computer that runs Barq OS offers the new version under **System updates**.
+
+What people read there under **What's new** is the list under **Mended in this version** in the [release notes](release-notes.md), and its Arabic
+twin above it. Write both before the release.
+
+## What is in a release
+
+| File | For whom |
+| --- | --- |
+| `BarqOS-….-x86_64.iso`, and its checksum | New computers |
+| `BarqOS-….-update.tar` | Installed computers; the system downloads it by itself |
+| `updates.json`, `changelog.md`, `changelog.ar.md` | The system reads these: what the newest version is, where it is, and what is new |
+
+`scripts/image/update_package.py` makes the last four. Installed computers follow the release that GitHub calls the latest one, so a version
+that went wrong is taken back by deleting its release: the one before becomes the latest again. Computers that have it already keep it, and get
+the next one.
