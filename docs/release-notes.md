@@ -16,6 +16,8 @@ Windows بضغطة لكل واحد، والجهاز بينزّلها من أصح
 **اللي اتصلح في النسخة دي:**
 
 - **التحديث من جوه النظام**: لما ينزل إصدار جديد بيجيلك إشعار، وبتنزّله وتثبّته من **تحديثات النظام**. ولو النت قطع بيكمّل من مكانه.
+- **التحديثات بعد كده أصغر بكتير**: من الإصدار الجاي جهازك هينزّل اللي اتغيّر بس، مش النظام كله. وبيتأكد إن النظام الجديد كله سليم قبل ما يستخدمه،
+  والقديم بيفضل موجود لحد ما الجديد يشتغل.
 - **برامج Windows بقت أخف بكتير**: Chrome كان بياخد 5 جيجا من الذاكرة أول ما يفتح، والنظام بيقفل باقي التطبيقات علشان يكفّيه. دلوقتي
   بياخد أقل من جيجا، وبيفتح أسرع. ده بيخص كل البرامج المبنية زيه، ومعاها أغلب البرامج الكبيرة.
 - **برامج Windows بتظهر في قائمة ابدأ** كلها، حتى اللي متثبتة من قبل التحديث.
@@ -67,6 +69,8 @@ Everything of yours stays.
 
 - **Updates from inside the system**: a notification tells you about a new version, and **System updates** downloads and installs it. A
   download goes on where it was when the connection breaks.
+- **The updates after this one are far smaller**: from the next version on only what changed is downloaded, not the whole system. The computer
+  checks all of the new system before it uses it, and keeps the old one until the new one runs.
 - **Windows programs are far lighter**: Chrome took 5 GB of memory as soon as it opened, and the system closed other apps to make room. Now
   it takes less than one, and opens faster. This goes for all programs made like it, and in part for most large ones.
 - **Windows programs show in the start menu**, all of them, also those installed before this update.

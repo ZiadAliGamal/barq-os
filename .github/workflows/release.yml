@@ -60,6 +60,8 @@ jobs:
           df -h / /mnt
 
       - name: The ISO and the update
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
           work=/mnt/barq
           if (($(df --output=avail / | tail -1) > $(df --output=avail /mnt | tail -1))); then work=/barq; fi
@@ -71,9 +73,15 @@ jobs:
           }
           build fetch tools programs windows apps art system kernel iso
           # What was new in the versions before stays in the list. The first release has nothing before it.
+          sudo mkdir -p "$work/before"
           for name in changelog.md changelog.ar.md; do
-            sudo curl -fsSL --retry 5 --create-dirs -o "$work/before/$name" \
+            sudo curl -fsSL --retry 5 -o "$work/before/$name" \
               "https://github.com/$GITHUB_REPOSITORY/releases/latest/download/$name" || true
+          done
+          # And which blocks the last versions have: their computers download only the others.
+          for tag in $(gh release list --repo "$GITHUB_REPOSITORY" --limit 4 --json tagName --jq '.[].tagName'); do
+            sudo curl -fsSL --retry 5 -o "$work/before/$tag.bin" \
+              "https://github.com/$GITHUB_REPOSITORY/releases/download/$tag/blocks.bin" || true
           done
           # Room for the second large file.
           sudo rm -rf "$work/release"
@@ -87,6 +95,7 @@ jobs:
           cd "$WORK/dist"
           iso=$(ls BarqOS-*.iso)
           update=$(ls BarqOS-*-update.tar)
+          mapfile -t changes < <(ls BarqOS-*-update-from-*.tar 2>/dev/null)
           for file in "$iso" "$update"; do
             if (($(stat -c %s "$file") >= 2147483648)); then
               echo "::error::$file is larger than a file of a release may be"
@@ -96,7 +105,7 @@ jobs:
           name=${iso#BarqOS-}
           tag=v${name%-x86_64.iso}
           # It becomes public when all files are there. Installed computers read updates.json of the latest one.
-          gh release create "$tag" "$iso" "$iso.sha256" "$update" updates.json changelog.md changelog.ar.md \
+          gh release create "$tag" "$iso" "$iso.sha256" "$update" "${changes[@]}" blocks.bin updates.json changelog.md changelog.ar.md \
             --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --latest \
             --title "Barq OS ${tag#v}" --notes-file "$GITHUB_WORKSPACE/docs/release-notes.md"
 

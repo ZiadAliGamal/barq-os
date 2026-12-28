@@ -4,6 +4,7 @@ import hashlib
 import io
 import json
 import os
+import struct
 import subprocess
 import sys
 import tarfile
@@ -107,6 +108,50 @@ class Package(unittest.TestCase):
         self.assertEqual((system['url'], system['size']), (URL, self.package.stat().st_size))
         self.assertEqual(system['sha256'], hashlib.sha256(self.package.read_bytes()).hexdigest())
         self.assertEqual((system['version'], system['build'], system['flavor'], system['requires']), ('20270115-2140', '1800000000', 'microg', {}))
+
+    def expand(self, packed, old):
+        """What installd/src/changes.c does."""
+        data = subprocess.run(['zstd', '-dcq', '--long=27'], input=packed, stdout=subprocess.PIPE, check=True).stdout
+        self.assertEqual(data[:8], up.CHANGES_MARK)
+        out, at = b'', 8
+        while at < len(data):
+            blocks, first = struct.unpack_from('<II', data, at)
+            at += 8
+            if first == up.NEW:
+                out += data[at:at + blocks * up.BLOCK]
+                at += blocks * up.BLOCK
+            else:
+                out += old[first * up.BLOCK:(first + blocks) * up.BLOCK]
+        return out
+
+    def test_the_changes_make_the_new_system_out_of_the_old_one(self):
+        def block(n):
+            return hashlib.sha256(str(n).encode()).digest() * (up.BLOCK // 32)
+        old, new = ([block(n) for n in numbers] for numbers in ([*range(50), 7, 0], [90, *range(10, 40), 91, 92, 7, 0, 3, 93]))
+        (self.at / 'old.img').write_bytes(b''.join(old))
+        (self.at / 'system.img').write_bytes(b''.join(new))
+        before = self.at / 'before'
+        before.mkdir()
+        up.write_blocks(before / 'v1.bin', self.at / 'old.img', {'ro.system.build.version.incremental': '202701142000', 'ro.system.build.date.utc': '1799900000'})
+        up.write_blocks(before / 'v2.bin', self.at / 'old.img', {'ro.system.build.version.incremental': '202701152140', 'ro.system.build.date.utc': '1800000000'})
+        (before / 'v3.bin').write_bytes(b'<html>Not Found')
+        parts = self.at / 'system.img', self.at / 'barq', self.at / 'key', before
+        changes = up.make_changes(self.package, *parts)
+        self.assertEqual([build for build, _ in changes], ['1799900000'], 'only for a version before this one')
+        package = changes[0][1]
+        self.assertEqual(package.name, 'update-from-20270114-2000.tar')
+        manifest = up.read_manifest(package)
+        file = manifest['files'][2]
+        self.assertEqual((file['name'], file['role'], file['base']), ('system.changes.zst', 'system', '1799900000'))
+        with tarfile.open(package) as tar:
+            system = self.expand(tar.extractfile(file['name']).read(), b''.join(old))
+        self.assertEqual(system, b''.join(new))
+        self.assertEqual((file['image_size'], file['image_sha256']), (len(system), hashlib.sha256(system).hexdigest()))
+        listed = up.make_list(self.make(), self.package, URL, changes)['system']['changes']
+        self.assertEqual([(e['from'], e['url'], e['size']) for e in listed],
+                         [('1799900000', 'https://example.org/v1-20270115-2140/update-from-20270114-2000.tar', package.stat().st_size)])
+        sums = up.read_blocks(self.at / 'blocks.bin')[2]
+        self.assertEqual(up.find_pieces(sums, up.read_blocks(before / 'v1.bin')[2]), [[1, up.NEW], [30, 10], [2, up.NEW], [1, 7], [1, 0], [1, 3], [1, up.NEW]])
 
     def test_a_system_that_was_not_built_for_a_release(self):
         (self.at / 'props').write_text(PROPS.replace('incremental=202701152140', 'incremental=eng.user'))

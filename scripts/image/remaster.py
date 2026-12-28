@@ -610,6 +610,19 @@ LONGER = {
             (f'{INSTALLER}/PackageDownload;->run(){INSTALLER}/core/DaemonResult;',
              f'invoke-virtual {{p0}}, {INSTALLER}/PackageDownload;->fetch()V',
              f'invoke-static {{p0}}, Lorg/barqos/installer/Patience;->fetch({INSTALLER}/PackageDownload;)V'),
+            # 0012: only what changed since the running version, when the list has that.
+            (f'{INSTALLER}/OnlineUpdates;->parseCatalog(Ljava/util/Map;){INSTALLER}/core/Catalog;',
+             """const-string v2, "system"
+             invoke-interface {v0, v2}, Ljava/util/Map;->get(Ljava/lang/Object;)Ljava/lang/Object;
+             move-result-object v0""",
+             """const-string v2, "system"
+             invoke-interface {v0, v2}, Ljava/util/Map;->get(Ljava/lang/Object;)Ljava/lang/Object;
+             move-result-object v0
+             invoke-static {v0}, Lorg/barqos/installer/Changes;->choose(Ljava/lang/Object;)Ljava/lang/Object;
+             move-result-object v0"""),
+            (f'{INSTALLER}/InstallerViewModel;->on({INSTALLER}/core/FlowEvent;)V', '.registers 5',
+             f""".registers 5
+             invoke-static {{p1}}, Lorg/barqos/installer/Changes;->on({INSTALLER}/core/FlowEvent;)V"""),
             # 0011: there is one edition, so no word about it, neither with the installed version nor with the new one.
             (f'{INSTALLER}/ui/CommonKt;->installedSystem({INSTALLER}/core/FlowState;Landroidx/compose/runtime/GapComposer;)Ljava/lang/String;',
              'filled-new-array {v6, v3}, [Ljava/lang/String;', 'filled-new-array {v6}, [Ljava/lang/String;'),

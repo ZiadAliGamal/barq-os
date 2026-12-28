@@ -11,9 +11,17 @@ device/pc/pc_x86_64 makes it.
 
 Beside it come the files that System updates reads (packages/apps/PcInstaller, OnlineUpdates.kt). They belong in the same release:
 
-  updates.json       the newest system: its version, and where (URL) it is
+  updates.json       the newest system: its version, and where (URL) it is, whole and as changes
   changelog.md       what is new in it, taken from RELEASE_NOTES.md, and in the versions before it when their changelogs are in
   changelog.ar.md    the folder --before; one file in English and one in Arabic
+
+Most of a system is the same from one version to the next, so it comes a second time, as changes, a tenth of the size:
+
+  blocks.bin         a short sum of every block of this system, for the versions after it
+  PACKAGE-from-VERSION.tar    for each VERSION whose blocks.bin is in the folder --before, under any name that ends in .bin: the
+                     same package with only the blocks that VERSION has not. The install service puts the new system together
+                     from the old one and these (installd/src/changes.h in packages/apps/PcInstaller), and takes it only when the
+                     sum of all of it is right; else the app downloads the whole one.
 
 DUMP_EROFS, in the environment, is the dump.erofs that reads the system image (default: the one on the PATH).
 """
@@ -22,6 +30,7 @@ import hashlib
 import json
 import os
 import re
+import struct
 import subprocess
 import sys
 import tarfile
@@ -37,6 +46,12 @@ LOADERS = ('shimx64.efi', 'mmx64.efi', 'grubx64.efi', 'ENROLL_THIS_KEY_IN_MOKMAN
 NEWS = {'changelog.md': '**Mended in this version:**', 'changelog.ar.md': '**اللي اتصلح في النسخة دي:**'}
 CHANGELOG = '## Changelog'      # the app reads what comes after this line
 KEPT = 20                       # versions in a changelog
+BLOCK = 4096
+BLOCKS_HEAD = struct.Struct('<8s16sQ')      # blocks.bin: a mark, the version, its build; then SUM bytes for each block
+BLOCKS_MARK = b'BARQBLK1'
+SUM = 8
+CHANGES_MARK = b'BARQCHG1'      # installd/src/changes.h
+NEW = 0xffffffff
 
 
 def describe(path):
@@ -67,43 +82,126 @@ def put(tar, path, name):
         tar.addfile(info, f)
 
 
-def collect(system, start, work):
-    """The members, name -> (file, role), and what the manifest says about them."""
-    packed = work / 'system.img.zst'
-    subprocess.run(['zstd', '-q', '-T0', '-10', '--long=27', '-o', packed, system], check=True)
-    loaders = work / 'bootloader.tar'
-    with tarfile.open(loaders, 'w', format=tarfile.USTAR_FORMAT) as tar:
-        for name in LOADERS:
-            put(tar, start / name, name)
-    members = {'kernel': (start / 'kernel', 'kernel'), 'initrd.img': (start / 'initrd.img', 'initrd'),
-               'system.img.zst': (packed, 'system'), 'bootloader.tar': (loaders, 'bootloader')}
-    files = [{'name': name, 'role': role, **describe(path)} for name, (path, role) in members.items()]
-    image = describe(system)
-    files[2].update(image_size=image['size'], image_sha256=image['sha256'])
-    return members, files
+def sums(image):
+    """A sum for each block. Eight bytes: a mistake is as good as impossible, and the installed computer checks the whole anyway."""
+    with open(image, 'rb') as f:
+        while block := f.read(BLOCK):
+            yield hashlib.blake2b(block, digest_size=SUM).digest()
+
+
+def write_blocks(out, image, props):
+    with open(out, 'wb') as f:
+        f.write(BLOCKS_HEAD.pack(BLOCKS_MARK, props['ro.system.build.version.incremental'].encode(), int(props['ro.system.build.date.utc'])))
+        f.write(b''.join(sums(image)))
+
+
+def read_blocks(path):
+    """(version, build, sums) of an older system, or None for a file that is something else."""
+    data = path.read_bytes()
+    if len(data) < BLOCKS_HEAD.size:
+        return None
+    mark, version, build = BLOCKS_HEAD.unpack_from(data)
+    if mark != BLOCKS_MARK:
+        return None
+    return version.rstrip(b'\0').decode(), str(build), [data[i:i + SUM] for i in range(BLOCKS_HEAD.size, len(data), SUM)]
+
+
+def find_pieces(new, old):
+    """[blocks, first of them in the old image or NEW]: how the new image is put together. Both are lists of sums."""
+    where = {}
+    for i, value in enumerate(old):
+        where.setdefault(value, i)
+    pieces = []
+    for value in new:
+        blocks, first = pieces[-1] if pieces else (0, NEW)
+        after = first + blocks
+        # What goes on where the last piece ends stays one piece, also when an equal block lies elsewhere too.
+        if first != NEW and after < len(old) and old[after] == value or first == NEW and blocks and value not in where:
+            pieces[-1][0] += 1
+        else:
+            pieces.append([1, where.get(value, NEW)])
+    return pieces
+
+
+def write_changes(out, image, pieces):
+    with open(image, 'rb') as f, subprocess.Popen(['zstd', '-q', '-T0', '-10', '--long=27', '-f', '-o', out], stdin=subprocess.PIPE) as packer:
+        packer.stdin.write(CHANGES_MARK)
+        at = 0
+        for blocks, first in pieces:
+            packer.stdin.write(struct.pack('<II', blocks, first))
+            if first == NEW:
+                f.seek(at * BLOCK)
+                for _ in range(blocks):
+                    packer.stdin.write(f.read(BLOCK))
+            at += blocks
+    if packer.returncode:
+        raise SystemExit('zstd could not pack the changes')
+
+
+class Package:
+    """What the whole package and those with changes have in common."""
+
+    def __init__(self, system, start, key, work):
+        self.system, self.start, self.key, self.work = system, start, key, work
+        self.props = read_props(system)
+        self.stamp = self.props['ro.system.build.version.incremental']
+        if not re.fullmatch(r'\d{12}', self.stamp):
+            raise SystemExit(f'{system}: version {self.stamp}, which is not a time like 202701152140')
+        self.image = describe(system)
+        self.loaders = work / 'bootloader.tar'
+        with tarfile.open(self.loaders, 'w', format=tarfile.USTAR_FORMAT) as tar:
+            for name in LOADERS:
+                put(tar, start / name, name)
+
+    def write(self, out, packed, **more):
+        """A package whose system is the file PACKED; MORE goes into what the manifest says about that. The result is the manifest."""
+        members = {'kernel': (self.start / 'kernel', 'kernel'), 'initrd.img': (self.start / 'initrd.img', 'initrd'),
+                   packed.name: (packed, 'system'), 'bootloader.tar': (self.loaders, 'bootloader')}
+        files = [{'name': name, 'role': role, **describe(path)} for name, (path, role) in members.items()]
+        files[2].update(image_size=self.image['size'], image_sha256=self.image['sha256'], **more)
+        manifest = {'format': 1, 'type': 'update', 'version': f'{self.stamp[:8]}-{self.stamp[8:]}', 'name': '', 'description': '',
+                    'flavor': EDITION, 'build': self.props['ro.system.build.date.utc'],
+                    'fingerprint': self.props['ro.system.build.fingerprint'], 'files': files}
+        text, signature = self.work / 'manifest.json', self.work / 'manifest.sig'
+        text.write_text(json.dumps(manifest, indent=2) + '\n')
+        subprocess.run(['openssl', 'dgst', '-sha256', '-sign', self.key, '-out', signature, text], check=True)
+        with tarfile.open(out, 'w', format=tarfile.USTAR_FORMAT) as tar:
+            for path in (text, signature):
+                put(tar, path, path.name)
+            for name, (path, _) in members.items():
+                put(tar, path, name)
+        return manifest
 
 
 def make_package(out, system, start, key):
     """Writes the package. The result is its manifest."""
-    props = read_props(system)
-    stamp = props['ro.system.build.version.incremental']
-    if not re.fullmatch(r'\d{12}', stamp):
-        raise SystemExit(f'{system}: version {stamp}, which is not a time like 202701152140')
     with tempfile.TemporaryDirectory(dir=out.parent) as folder:
-        work = Path(folder)
-        members, files = collect(system, start, work)
-        manifest = {'format': 1, 'type': 'update', 'version': f'{stamp[:8]}-{stamp[8:]}', 'name': '', 'description': '',
-                    'flavor': EDITION, 'build': props['ro.system.build.date.utc'],
-                    'fingerprint': props['ro.system.build.fingerprint'], 'files': files}
-        (work / 'manifest.json').write_text(json.dumps(manifest, indent=2) + '\n')
-        subprocess.run(['openssl', 'dgst', '-sha256', '-sign', key, '-out', work / 'manifest.sig', work / 'manifest.json'],
-                       check=True)
-        with tarfile.open(out, 'w', format=tarfile.USTAR_FORMAT) as tar:
-            for name in ('manifest.json', 'manifest.sig'):
-                put(tar, work / name, name)
-            for name, (path, _) in members.items():
-                put(tar, path, name)
-    return manifest
+        package = Package(system, start, key, Path(folder))
+        packed = package.work / 'system.img.zst'
+        subprocess.run(['zstd', '-q', '-T0', '-10', '--long=27', '-o', packed, system], check=True)
+        return package.write(out, packed)
+
+
+def make_changes(out, system, start, key, before):
+    """Writes blocks.bin, and a package for each older version that BEFORE has the blocks of. [(build of that version, package)]"""
+    if system.stat().st_size % BLOCK:
+        raise SystemExit(f'{system} does not end with a block')
+    made = []
+    with tempfile.TemporaryDirectory(dir=out.parent) as folder:
+        package = Package(system, start, key, Path(folder))
+        blocks = out.parent / 'blocks.bin'
+        write_blocks(blocks, system, package.props)
+        new = read_blocks(blocks)[2]
+        for path in sorted(before.glob('*.bin')) if before else []:
+            version, build, old = read_blocks(path) or ('', '', [])
+            if not old or int(build) >= int(package.props['ro.system.build.date.utc']) or build in (b for b, _ in made):
+                continue
+            packed = package.work / 'system.changes.zst'
+            write_changes(packed, system, find_pieces(new, old))
+            name = out.with_name(f'{out.stem}-from-{version[:8]}-{version[8:]}.tar')
+            package.write(name, packed, base=build)
+            made.append((build, name))
+    return made
 
 
 def read_manifest(package):
@@ -113,10 +211,12 @@ def read_manifest(package):
 
 # ---- the list ----
 
-def make_list(manifest, package, url):
+def make_list(manifest, package, url, changes=()):
     """updates.json, which has room for more than Barq OS publishes: other editions, single fixes and add-ons."""
+    folder = url.rpartition('/')[0]
     system = {'version': manifest['version'], 'build': manifest['build'], 'url': url, **describe(package),
-              'flavor': manifest['flavor'], 'requires': {}}
+              'flavor': manifest['flavor'], 'requires': {},
+              'changes': [{'from': build, 'url': f'{folder}/{path.name}', **describe(path)} for build, path in changes]}
     return {'format': 1, 'updates': {}, 'patches': [], 'addons': [], 'system': system}
 
 
@@ -143,7 +243,7 @@ def main():
     ap.add_argument('package', type=Path)
     ap.add_argument('--url', required=True, help='where the package will be, https://...')
     ap.add_argument('--notes', type=Path, required=True)
-    ap.add_argument('--before', type=Path, help='folder with the changelogs of the release before')
+    ap.add_argument('--before', type=Path, help='folder with the changelogs of the release before, and with blocks.bin of some')
     ap.add_argument('--system', type=Path)
     ap.add_argument('--start', type=Path)
     ap.add_argument('--key', type=Path)
@@ -156,7 +256,8 @@ def main():
     manifest = make_package(a.package, *parts) if a.system else read_manifest(a.package)
     if manifest['version'] not in a.url:
         raise SystemExit(f'the package has version {manifest["version"]}, and its address is {a.url}')
-    listed = make_list(manifest, a.package, a.url)
+    changes = make_changes(a.package, *parts, a.before) if a.system else []
+    listed = make_list(manifest, a.package, a.url, changes)
     if listed['system']['size'] >= RELEASE_FILE_LIMIT:
         print(f'update_package.py: {a.package} is too large for a GitHub release', file=sys.stderr)
     folder = a.package.parent
@@ -170,6 +271,8 @@ def main():
         text = make_changelog(manifest['version'], news, before.read_text() if before and before.exists() else '')
         (folder / name).write_text(text)
     print(f'{a.package.name}: version {manifest["version"]}, {listed["system"]["size"] >> 20} MiB')
+    for entry in listed['system']['changes']:
+        print(f'{entry["url"].rpartition("/")[2]}: {entry["size"] >> 20} MiB')
 
 
 if __name__ == '__main__':

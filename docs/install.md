@@ -82,7 +82,8 @@ The store that is there from the start is F-Droid, with free and open apps.
 An installed computer looks for a new version every few hours and tells you when there is one. To look at once: **Settings > System >
 System updates > Check for updates**.
 
-1. Press **Download**. It is about 2 GB, and goes on by itself where it stopped when the connection breaks. You can minimize the window
+1. Press **Download**. Only what changed comes, often a tenth of the system; all of it, about 2 GB, when your version is
+   older than the last four. It goes on by itself where it stopped when the connection breaks. You can minimize the window
    meanwhile; closing it stops the download until you press the button again.
 2. Press **Install update**. You can go on using the computer meanwhile.
 3. Press **Restart**. This one start takes longer.

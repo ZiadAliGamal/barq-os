@@ -19,7 +19,8 @@
 1. افتح [Release the ISO](https://github.com/ZiadAliGamal/barq-os/actions/workflows/release.yml) واضغط **Run workflow** ثم **Run workflow**.
 2. استنى حوالي ساعة. لو علامة العملية بقت خضرا، ملف الـ ISO هيكون في [الإصدارات](https://github.com/ZiadAliGamal/barq-os/releases/latest).
 
-ومن اللحظة دي كل جهاز عليه برق بيشوف الإصدار الجديد في **تحديثات النظام** ويتحدّث بضغطة، من غير ISO ولا فلاشة.
+ومن اللحظة دي كل جهاز عليه برق بيشوف الإصدار الجديد في **تحديثات النظام** ويتحدّث بضغطة، من غير ISO ولا فلاشة. الجهاز اللي عليه واحد
+من آخر 4 إصدارات بينزّل اللي اتغيّر بس.
 
 اللي بيظهر للناس هناك لما يضغطوا **الجديد** هو القائمة اللي تحت **اللي اتصلح في النسخة دي** في [ملاحظات الإصدار](release-notes.md)، ونسختها الإنجليزي
 تحت **Mended in this version**. غيّر الاتنين قبل ما تضغط لو في حاجة جديدة.
@@ -47,8 +48,11 @@ twin above it. Write both before the release.
 | --- | --- |
 | `BarqOS-….-x86_64.iso`, and its checksum | New computers |
 | `BarqOS-….-update.tar` | Installed computers; the system downloads it by itself |
+| `BarqOS-….-update-from-VERSION.tar` | The same for computers that have VERSION, one of the last four: only what changed since then |
+| `blocks.bin` | The next releases: a short sum of every 4 KB of this system, to find out what changed |
 | `updates.json`, `changelog.md`, `changelog.ar.md` | The system reads these: what the newest version is, where it is, and what is new |
 
-`scripts/image/update_package.py` makes the last four. Installed computers follow the release that GitHub calls the latest one, so a version
+`scripts/image/update_package.py` makes all but the ISO. A computer puts the new system together from its own and the changes, beside the old
+one, and takes it only when the checksum of the whole is right; if not, it downloads the whole update the next time. Installed computers follow the release that GitHub calls the latest one, so a version
 that went wrong is taken back by deleting its release: the one before becomes the latest again. Computers that have it already keep it, and get
 the next one.
