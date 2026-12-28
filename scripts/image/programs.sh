@@ -1,7 +1,7 @@
 #!/bin/bash
 # The system's own programs that we change, built with the NDK against the release's own libraries:
 #   programs.sh TREE SOURCES SYSTEM OUT
-# TREE has the patched packages/apps/PcInstaller and PcDisks; SOURCES has boringssl; SYSTEM is the release's mounted image. Needs
+# TREE has the patched packages/apps/PcInstaller, PcDisks and PcTerminal; SOURCES has boringssl and zstd; SYSTEM is the release's mounted image. Needs
 # ANDROID_HOME with an NDK. build.sh calls it, and builds pc-prepare, which is linked statically, in its container.
 set -euo pipefail
 TREE=$(cd "$1" && pwd) SOURCES=$(cd "$2" && pwd) SYSTEM=$(cd "$3" && pwd)/system
@@ -21,6 +21,7 @@ c() { # program, then sources, libraries and options
 }
 
 c pc-installd -I "$SOURCES/boringssl/include" "$TREE"/packages/apps/PcInstaller/installd/src/*.c "$SYSTEM/lib64/libcrypto.so"
+c pc-containerd -I "$SOURCES/zstd/lib" "$TREE"/packages/apps/PcTerminal/containerd/src/*.c "$SYSTEM/lib64/libzstd.so"
 c pc-disksd -I "$SOURCES/boringssl/include" "$TREE"/packages/apps/PcDisks/daemon/src/*.c "$SYSTEM/lib64/libcrypto.so"
 
 # The shape of numbers in every text: digits.py puts it in front of the system's own text library.

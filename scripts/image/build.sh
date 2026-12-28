@@ -40,6 +40,7 @@ DEVICE_COMMIT=cb84d01afdf24d669d58a0cfaaa10a7bc68c2385
 INSTALLER_COMMIT=e0c3337d2508d6a8aab927efdb8e32c7b1655c1d
 CONNECT_COMMIT=56cceee38e20c6cadbb5d3980dca900a423f929b
 DISKS_COMMIT=22376e0c5dc0fa4ab31fd86c7aef9ecad7c5fcab
+TERMINAL_COMMIT=5c1ccbb012913612376d962d847d83ef559eba1d
 # Android's own: headers, the tool for sealed images, and the keys that everybody has.
 AOSP=https://android.googlesource.com/platform
 AOSP_TAG=android-17.0.0_r1
@@ -75,6 +76,9 @@ declare -A SMALI=(
 )
 BORINGSSL_URL=https://github.com/google/boringssl
 BORINGSSL_COMMIT=9ad24e37bd811266de61a78e96e79b115c74ce1a
+# Its headers alone; the release has the library.
+ZSTD_URL=https://github.com/facebook/zstd
+ZSTD_TAG=v1.5.7
 EROFS_URL=https://github.com/erofs/erofs-utils
 EROFS_TAG=v1.9.4
 FIRMWARE_URL=https://gitlab.com/kernel-firmware/linux-firmware.git
@@ -176,7 +180,9 @@ stage_fetch() {
     patched packages/apps/PcInstaller "$BASE/android_packages_apps_PcInstaller" "$INSTALLER_COMMIT"
     patched packages/apps/PcDisks "$BASE/android_packages_apps_PcDisks" "$DISKS_COMMIT"
     patched packages/apps/BarqConnect "$BASE/android_packages_apps_CapivaConnect" "$CONNECT_COMMIT"
+    patched packages/apps/PcTerminal "$BASE/android_packages_apps_PcTerminal" "$TERMINAL_COMMIT"
     checkout "$SOURCES/boringssl" "$BORINGSSL_URL" "$BORINGSSL_COMMIT" /include/
+    checkout "$SOURCES/zstd" "$ZSTD_URL" "refs/tags/$ZSTD_TAG" '/lib/*.h'
     get "$WORK/digitalis.tar.gz" "$DIGITALIS_SHA256" "$DIGITALIS_URL"
     [[ -e $WORK/digitalis-prebuilts/SHA256SUMS ]] || tar -C "$WORK" -xzf "$WORK/digitalis.tar.gz"
     checkout "$WORK/erofs-utils" "$EROFS_URL" "refs/tags/$EROFS_TAG"

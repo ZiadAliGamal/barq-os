@@ -103,13 +103,13 @@ PROPERTIES = {
 
 # Start scripts and settings of the device's sources, with our changes.
 VENDOR_FILES = {
-    'fstab.pc': 'system/vendor/etc/fstab.pc', 'init.pc.rc': 'system/vendor/etc/init/hw/init.pc.rc',
-    **{name: f'system/vendor/bin/{name}' for name in ('pc-b43-firmware.sh', 'pc-ish-firmware.sh')},
+    'fstab.pc': 'system/vendor/etc/fstab.pc', 'init.pc.rc': 'system/vendor/etc/init/hw/init.pc.rc', 'ueventd.rc': 'system/vendor/etc/ueventd.rc',
+    **{name: f'system/vendor/bin/{name}' for name in ('pc-b43-firmware.sh', 'pc-ish-firmware.sh', 'pc-drivers.sh')},
 }
 # Programs built from the patched sources.
 PROGRAMS = {
     'pc-installd': 'system/system_ext/bin/pc-installd', 'pc-prepare': 'system/system_ext/bin/pc-prepare',
-    'pc-disksd': 'system/system_ext/bin/pc-disksd',
+    'pc-disksd': 'system/system_ext/bin/pc-disksd', 'pc-containerd': 'system/system_ext/bin/pc-containerd',
     # The test program behind "Speed of the systems" (apps/BarqApps/speed), for this processor and for ARM.
     'barq-speed': 'system/system_ext/bin/barq-speed', 'barq-speed-arm64': 'system/system_ext/bin/barq-speed-arm64',
 }
@@ -1167,12 +1167,12 @@ LINES = {
        for name, code in (('pixel_9a', 'tegu'), ('pixel_tablet', 'tangorpro'))},
     'system/system_ext/pc-x11/bin/xdg-open': (('(LineageOS for PCs)', '(Barq OS)'),),
 }
-# What Linux apps get to know as the desktop they run on: in the program that starts them, in the one that shows them the system's
-# dialogs, and in what tells those two to each other. The names have the same length.
+# What Linux apps get to know as the desktop they run on: in the program that shows them the system's dialogs, and in what tells it to
+# others. The names have the same length. The one that starts them is compiled with ours (PROGRAMS).
 DESKTOP = (b'CapivaOS', b'BarqDesk'), (b'capivaos', b'barqdesk')
 LINUX = 'system/system_ext/pc-x11'
 LINUX_FILES = {
-    'system/system_ext/bin/pc-containerd': None, f'{LINUX}/bin/pc-portal': None,
+    f'{LINUX}/bin/pc-portal': None,
     f'{LINUX}/share/dbus-1/services/org.freedesktop.impl.portal.desktop.{{}}.service': 'capivaos',
     f'{LINUX}/share/xdg-desktop-portal/portals/{{}}-portals.conf': 'capivaos', f'{LINUX}/share/xdg-desktop-portal/portals/{{}}.portal': 'capivaos',
 }
