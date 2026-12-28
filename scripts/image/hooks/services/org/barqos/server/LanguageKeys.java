@@ -5,7 +5,7 @@ import android.view.KeyEvent;
 
 import com.android.server.input.KeyGestureController;
 
-/** frameworks/base 0009: the left Alt and Shift, pressed and let go without another key, change to the next language of the keyboard. */
+/** frameworks/base 0008: the left Alt and Shift, pressed and let go without another key, change to the next language of the keyboard. */
 public final class LanguageKeys {
     private static final int NEXT_LANGUAGE = 23, COMPLETE = 2;
     private static final int OTHERS = KeyEvent.META_CTRL_MASK | KeyEvent.META_META_MASK | KeyEvent.META_ALT_RIGHT_ON | KeyEvent.META_FUNCTION_ON;

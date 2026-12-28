@@ -3,7 +3,7 @@ package org.barqos.server;
 import android.graphics.Rect;
 
 /**
- * frameworks/base 0019: a window that draws its own title bar may be moved partly over the edge of the screen, as all others. Its app
+ * frameworks/base 0018: a window that draws its own title bar may be moved partly over the edge of the screen, as all others. Its app
  * asks for the place, and the system took only places that are wholly on the screen.
  */
 public final class Windows {

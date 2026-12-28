@@ -2,7 +2,7 @@
 
 Barq OS is put together from free software by many people. Their licenses ask that whoever hands it on names them and says where
 the source is, and this page does; it is the one place where the projects below have to be named. It describes the ISO that [`scripts/image/build.sh`](../scripts/image/build.sh) makes: the
-base system's release of 26 December 2026 (20261226-1213), with our changes.
+base system's release of 27 December 2026 (20261227-2101), with our changes.
 
 | Part | License | Source |
 |---|---|---|
@@ -10,9 +10,9 @@ base system's release of 26 December 2026 (20261226-1213), with our changes.
 | The base: desktop, installer and PC support (CapivaOS, also called LineageOS for PCs) | Apache-2.0 | [its projects](https://github.com/mateusseiboth), at the commits in [barq_pins.xml](../barq_manifest/barq_pins.xml) |
 | Barq Connect, both sides | GPL-3.0-or-later | [phone](https://github.com/ZiadAliGamal/barq_connect_android); [computer](https://github.com/mateusseiboth/android_packages_apps_CapivaConnect) with [our patches](https://github.com/ZiadAliGamal/barq_device_pc_x86_64/tree/main/patches/packages/apps/BarqConnect) |
 | Our changes | the license of each project | [patches](https://github.com/ZiadAliGamal/barq_device_pc_x86_64/tree/main/patches), [`scripts/image`](../scripts/image) |
-| Linux 7.2.15 | GPL-2.0 | [kernel.org](https://cdn.kernel.org/pub/linux/kernel/v7.x/linux-7.2.15.tar.xz) with [these patches and options](https://github.com/mateusseiboth/android_device_pc_x86_64/tree/cb84d01afdf24d669d58a0cfaaa10a7bc68c2385/kernel) and our 0008 for the crash screen |
+| Linux 7.2.15 | GPL-2.0 | [kernel.org](https://cdn.kernel.org/pub/linux/kernel/v7.x/linux-7.2.15.tar.xz) with [these patches and options](https://github.com/mateusseiboth/android_device_pc_x86_64/tree/ad1aa7d8e1dfc31a0482a20fd5129a15371ec5a9/kernel) and our 0008 for the crash screen |
 | KernelSU | GPL-2.0 (kernel), GPL-3.0 (the rest) | [KernelSU](https://github.com/mateusseiboth/KernelSU) at the commit in barq_pins.xml |
-| pc-init, the first program | Apache-2.0 | [initrd](https://github.com/mateusseiboth/android_device_pc_x86_64/tree/cb84d01afdf24d669d58a0cfaaa10a7bc68c2385/initrd) with our patches |
+| pc-init, the first program | Apache-2.0 | [initrd](https://github.com/mateusseiboth/android_device_pc_x86_64/tree/ad1aa7d8e1dfc31a0482a20fd5129a15371ec5a9/initrd) with our patches |
 | GRUB 2.12 | GPL-3.0 | [Fedora 45's package](https://src.fedoraproject.org/rpms/grub2/tree/f45) |
 | shim 16.1, signed by Microsoft | BSD-2-Clause | [Fedora 45's package](https://src.fedoraproject.org/rpms/shim) |
 | Mesa, Xwayland and its libraries | MIT and others | [Mesa](https://gitlab.freedesktop.org/mesa/mesa), [Xwayland](https://gitlab.freedesktop.org/xorg/xserver) |
@@ -37,7 +37,7 @@ base system's release of 26 December 2026 (20261226-1213), with our changes.
 
 The App center downloads more when somebody turns it on. This is not in the ISO, and comes from its makers under their terms: Google's
 services and the Play Store; for apps made only for ARM processors, Google's libndk_translation and Intel's Houdini, with
-[open corrections](https://github.com/mateusseiboth/android_device_pc_x86_64/tree/cb84d01afdf24d669d58a0cfaaa10a7bc68c2385/ndk-translation-fixes) of a few bytes; Ubuntu; for Windows programs [Wine](https://www.winehq.org), Wine Mono and Wine Gecko, Microsoft's libraries for
+[open corrections](https://github.com/mateusseiboth/android_device_pc_x86_64/tree/ad1aa7d8e1dfc31a0482a20fd5129a15371ec5a9/ndk-translation-fixes) of a few bytes; Ubuntu; for Windows programs [Wine](https://www.winehq.org), Wine Mono and Wine Gecko, Microsoft's libraries for
 Visual C++ and DirectX, [DXVK](https://github.com/doitsujin/dxvk) and [vkd3d-proton](https://github.com/HansKristian-Work/vkd3d-proton) for
 games, [Darling](https://github.com/darlinghq/darling) (GPL-3.0) for Mac programs, and the fonts [Selawik](https://github.com/microsoft/Selawik), [Fluent icons of Uno](https://github.com/unoplatform/uno.fonts), Ubuntu, Inter,
 Carlito, Caladea and Noto. Microsoft's own fonts for the web only come when somebody asks for them on the page Fonts, in the

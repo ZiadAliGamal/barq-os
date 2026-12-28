@@ -40,7 +40,10 @@ Windows بضغطة لكل واحد، والجهاز بينزّلها من أصح
 - **برامج Mac المبنية زي Chrome** كانت بتفتح من قائمة ابدأ بنافذة فاضية، ودلوقتي بتفتح عادي. والبرنامج اللي محتاج وظيفة مش موجودة بيكمّل من غيرها.
 - **الماوس**: الزرارين اللي على جنب بيشتغلوا في برامج Windows وMac، والحركة أدق في الألعاب، وشريط التمرير بيفضل ماسك لو خرجت برّه النافذة.
 - دراع اللعب بيتشاف حتى لو وصّلته والبرنامج مفتوح.
-- بعد تحديث النظام، الجزء بتاع برامج Windows وMac بيتحدّث لوحده.
+- بعد تحديث النظام، الجزء بتاع برامج Windows وMac بيتحدّث لوحده، ومن غير ما يقفل برامج Windows اللي فاتحها. وزرار **إيقاف** بيوقف التثبيت فعلًا.
+- **برامج Mac**: تحديث البرنامج مش بيشيل القديم غير لما الجديد يبقى موجود كله. والملف الناقص، أو المعمول لمعالجات Apple، بتظهر له رسالة تقول المشكلة إيه.
+- **الوضع الداكن** بيوصل لبرامج Windows وهي مفتوحة، على كل الأجهزة. وتطبيقات بدء التشغيل مش بتستنى تحديث برامج Windows وMac.
+- **إصدار أحدث من النظام الأساسي**: صوت لكل تطبيق لوحده، ونقل النافذة لسطح مكتب تاني من شريطها ومن شريط المهام، وإصلاحات للصوت والكاميرا والبلوتوث.
 
 **المميزات:**
 
@@ -112,7 +115,14 @@ Everything of yours stays.
 - **The mouse**: its side buttons work in Windows and Mac programs, games follow it more exactly, and a scroll bar stays in your hand outside of
   the window.
 - A game controller is seen also when you plug it in while the program is open.
-- After an update of the system, the part for Windows and Mac programs brings itself up to date.
+- After an update of the system, the part for Windows and Mac programs brings itself up to date, and leaves the Windows programs open that you
+  work with. **Stop** ends a setup for good.
+- **Programs for Mac**: a new version takes the place of the old one only when all of it is there. A file that is incomplete, or made for Apple's
+  own processors, says so.
+- **The dark theme** reaches Windows programs that are open on every computer. Apps that start with the computer do not wait for the update of
+  Windows and Mac programs.
+- **A newer base system**: a volume for each app, windows that move to another desktop from their title bar and from the taskbar, and repairs for
+  sound, cameras and Bluetooth.
 
 **Features:**
 

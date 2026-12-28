@@ -52,8 +52,10 @@ class Smali:
             raise PatchError(f'{method}: no such class')
         head, body, tail = self.find(tidy(path.read_text()), name)
         old, new = tidy(old), tidy(new)
-        if f'\n{body}\n'.count(f'\n{old}\n') != 1:
-            raise PatchError(f'{method}: {body.count(old)} times "{old.splitlines()[0]}..."')
+        # With what is ahead of it, so that two that share the end of a line between them are two.
+        found = len(re.findall(f'(?=\n{re.escape(old)}\n)', f'\n{body}\n'))
+        if found != 1:
+            raise PatchError(f'{method}: {found} times "{old.splitlines()[0]}..."')
         path.write_text(head + f'\n{body}\n'.replace(f'\n{old}\n', f'\n{new}\n').strip('\n') + tail)
 
     def reword(self, old, new):

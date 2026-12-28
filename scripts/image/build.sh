@@ -3,7 +3,8 @@
 #   sudo -E scripts/image/build.sh [--work DIR] [--stamp YYYYMMDDHHMM] [STAGE...]
 #
 # Stages, in this order; without names all of them run, and each skips what it finds done:
-#   fetch     the release (2.2 GB), the fixes made for it since, and the sources of what changes, at fixed versions
+#   base      the release (2.2 GB) and the fixes made for it since
+#   fetch     the sources of what changes, at fixed versions, and the tools that are not packages
 #   tools     the container with GRUB, signing and disk tools; mkfs.erofs
 #   programs  the system's own programs that change (programs.sh), and the preparation screen
 #   windows   the libraries mended for Windows and Mac programs, and the test program for all systems, which the App center carries
@@ -26,17 +27,19 @@ HERE=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
 ROOT=$(cd "$HERE/../.." && pwd)
 
 # The release, and what its makers fixed since: packages of files for exactly this release.
-RELEASE=20261226-1213
-# The package that updates take, not the ISO: the server keeps those of older releases.
+RELEASE=20261227-2101
+# The package that updates take. Its makers delete it a day or two after they publish the next one, so .github/workflows/base.yml
+# fetches it as soon as this file changes and keeps it for the builds. When it is gone from there too: take the next release, with
+# its checksum (updates.json of their server), the commits below, and the patches that were made for them.
 PACKAGE=lineage-pc-update-$RELEASE-microg.tar
 PACKAGE_URLS=("https://download.capivapp.com.br/OTA/$PACKAGE" "https://downloads.sourceforge.net/project/capivaos/OTA/$PACKAGE")
-PACKAGE_SHA256=c2a5e89d613dc3bcfb240beeded22929962e90d6bbde6a67bd875445f1463191
+PACKAGE_SHA256=c4dbbf1c91dfe3bd586ed37d2f01539e716f924e87ff762a2babad2033d2b99e
 FIXES_URL=https://download.capivapp.com.br/patches/lineage-pc-patch-$RELEASE
 # name=checksum; none for this release yet
 declare -A FIXES=()
 # Its sources.
 BASE=https://github.com/mateusseiboth
-DEVICE_COMMIT=cb84d01afdf24d669d58a0cfaaa10a7bc68c2385
+DEVICE_COMMIT=ad1aa7d8e1dfc31a0482a20fd5129a15371ec5a9
 INSTALLER_COMMIT=e0c3337d2508d6a8aab927efdb8e32c7b1655c1d
 CONNECT_COMMIT=56cceee38e20c6cadbb5d3980dca900a423f929b
 DISKS_COMMIT=22376e0c5dc0fa4ab31fd86c7aef9ecad7c5fcab
@@ -98,11 +101,11 @@ while (($#)); do
     --work) WORK=$2; shift 2 ;;
     --stamp) STAMP=$2; shift 2 ;;
     -h | --help) sed -n '2,/^set /p' "$0" | sed '$d; s/^# \{0,1\}//'; exit ;;
-    fetch | tools | programs | windows | apps | art | system | kernel | iso | update) STAGES+=("$1"); shift ;;
+    base | fetch | tools | programs | windows | apps | art | system | kernel | iso | update) STAGES+=("$1"); shift ;;
     *) echo "build.sh: what is $1? See --help" >&2; exit 2 ;;
     esac
 done
-((${#STAGES[@]})) || STAGES=(fetch tools programs windows apps art system kernel iso update)
+((${#STAGES[@]})) || STAGES=(base fetch tools programs windows apps art system kernel iso update)
 
 mkdir -p "$WORK"
 WORK=$(cd "$WORK" && pwd)
@@ -126,25 +129,37 @@ in_container() {
     "$ENGINE" run --rm --network none -v "$ROOT:$ROOT:ro" -v "$WORK:$WORK" -v "$KEYS:/keys:ro" -e PYTHONDONTWRITEBYTECODE=1 "$@"
 }
 
+# A folder or file remembers what it was made from: when that changes, it is made again.
+is_from() { # FILE TEXT
+    [[ -e $1 && $(<"$1") == "$2" ]]
+}
+
+sum_of() { # FILE OR FOLDER...: one checksum for all files in them, with their names
+    find "$@" -type f | LC_ALL=C sort | xargs -d '\n' sha256sum | sed "s|  $ROOT/|  |" | sha256sum | cut -d ' ' -f 1
+}
+
 checkout() { # folder url commit [paths...]
     local folder=$1 url=$2 commit=$3
     shift 3
-    [[ -e $folder/.barq-done ]] && return
+    is_from "$folder/.barq-done" "$commit $*" && return
     rm -rf "${folder:?}"
     git init -q "$folder"
     git -C "$folder" remote add origin "$url"
     if (($#)); then git -C "$folder" sparse-checkout set --no-cone "$@"; fi
     git -C "$folder" fetch -q --depth 1 --filter=blob:none origin "$commit"
     git -C "$folder" checkout -q FETCH_HEAD
-    touch "$folder/.barq-done"
+    echo "$commit $*" >"$folder/.barq-done"
 }
 
 patched() { # folder url commit: the same with our patches, whose folder has the same path
-    [[ -e $TREE/$1/.barq-done ]] && return
+    local from
+    from="$3 $(sum_of "$ROOT/barq_device_pc_x86_64/patches/$1")"
+    is_from "$TREE/$1/.barq-done" "$from" && return
+    rm -f "$TREE/$1/.barq-done"
     checkout "$TREE/$1" "$2" "$3"
     rm "$TREE/$1/.barq-done"
     git -C "$TREE/$1" -c user.name=barq -c user.email=barq@localhost am -q "$ROOT/barq_device_pc_x86_64/patches/$1"/*.patch
-    touch "$TREE/$1/.barq-done"
+    echo "$from" >"$TREE/$1/.barq-done"
 }
 
 get() { # file sha256 url...: a download that is what it was; with more than one address each gets its turn
@@ -156,26 +171,36 @@ get() { # file sha256 url...: a download that is what it was; with more than one
     else
         # A large file from a slow server: go on where the connection broke. A server that is busy (5xx, 429) gets time; when a file is
         # not there, three times are enough.
-        local urls=("${@:3}") try code refused=0
+        local urls=("${@:3}") try code=000 refused=0 is_here=
         for try in {0..59}; do
             code=$(curl -fL --no-progress-meter --connect-timeout 30 --speed-limit 1000 --speed-time 60 -C - -o "$1.part" \
-                -w '%{http_code}' "${urls[try % ${#urls[@]}]}") && break
+                -w '%{http_code}' "${urls[try % ${#urls[@]}]}") && is_here=1 && break
             if [[ $code == 4?? && $code != 429 ]] && ((++refused >= 3 * ${#urls[@]})); then break; fi
             sleep $((try < 15 ? try : 15))
         done
+        [[ $is_here ]] || die "${1##*/} cannot be downloaded (the last answer was HTTP $code) from: ${urls[*]}"
     fi
-    sha256sum -c --quiet <<<"$2  $1.part"
+    if ! sha256sum -c --quiet <<<"$2  $1.part"; then
+        # Not to be continued the next time.
+        rm -f "$1.part"
+        die "${1##*/} from ${*:3} is not the file it was: its checksum is another one"
+    fi
     mv "$1.part" "$1"
+}
+
+stage_base() {
+    need curl
+    local name
+    get "$WORK/release/$PACKAGE" "$PACKAGE_SHA256" "${PACKAGE_URLS[@]}"
+    for name in "${!FIXES[@]}"; do
+        get "$WORK/fixes/$RELEASE-$name.tar" "${FIXES[$name]}" "$FIXES_URL-$name.tar"
+    done
 }
 
 stage_fetch() {
     need git curl base64 zstd openssl java python3
     python3 -c "import cryptography, numpy, PIL" || die "python3-cryptography, python3-numpy or python3-pil is missing"
-    local name path
-    get "$WORK/release/$PACKAGE" "$PACKAGE_SHA256" "${PACKAGE_URLS[@]}"
-    for name in "${!FIXES[@]}"; do
-        get "$WORK/fixes/$RELEASE-$name.tar" "${FIXES[$name]}" "$FIXES_URL-$name.tar"
-    done
+    local path
     patched device/pc/pc_x86_64 "$BASE/android_device_pc_x86_64" "$DEVICE_COMMIT"
     patched packages/apps/PcInstaller "$BASE/android_packages_apps_PcInstaller" "$INSTALLER_COMMIT"
     patched packages/apps/PcDisks "$BASE/android_packages_apps_PcDisks" "$DISKS_COMMIT"
@@ -220,18 +245,25 @@ stage_tools() {
         (cd "$WORK/erofs-utils" && patch -p1 -N <"$HERE/erofs-utils-1.9.4-hints.patch" && ./autogen.sh >/dev/null &&
             ./configure --quiet --enable-lz4 --enable-lzma --with-libzstd --disable-fuse && make -s -j"$(nproc)")
     fi
-    if [[ ! -e $WORK/release/system.img ]]; then
+    if ! is_from "$WORK/release/unpacked" "$PACKAGE_SHA256" || [[ ! -e $WORK/release/kernel || ! -e $WORK/release/system.img ]]; then
+        while mountpoint -q "$WORK/mounted"; do umount "$WORK/mounted"; done
+        rm -f "$WORK/release/unpacked"
         tar -C "$WORK/release" -xf "$WORK/release/$PACKAGE" kernel system.img.zst
         zstd -dfq --rm "$WORK/release/system.img.zst" -o "$WORK/release/system.img.part"
         mv "$WORK/release/system.img.part" "$WORK/release/system.img"
+        echo "$PACKAGE_SHA256" >"$WORK/release/unpacked"
     fi
 }
 
 # Runs a command with the release's system mounted at $WORK/mounted.
 with_release() {
     mkdir -p "$WORK/mounted"
-    mountpoint -q "$WORK/mounted" || mount -o loop,ro "$WORK/release/system.img" "$WORK/mounted"
+    # One that a run before left behind may be of another release.
+    while mountpoint -q "$WORK/mounted"; do umount "$WORK/mounted"; done
+    mount -o loop,ro "$WORK/release/system.img" "$WORK/mounted"
+    trap 'umount "$WORK/mounted"' EXIT
     "$@"
+    trap - EXIT
     umount "$WORK/mounted"
 }
 
@@ -247,21 +279,29 @@ stage_programs() {
 }
 
 stage_windows() {
-    local app=$ROOT/barq_vendor_pc_ui/apps/BarqApps
-    if [[ ! -e $WORK/mended.tar.xz || -n $(find "$app/mended" -maxdepth 1 -type f -newer "$WORK/mended.tar.xz") ]]; then
+    local app=$ROOT/barq_vendor_pc_ui/apps/BarqApps from
+    from=$(sum_of "$app"/mended/{build.sh,missing.pl,windows.patch})
+    if [[ ! -e $WORK/mended.tar.xz ]] || ! is_from "$WORK/mended.from" "$from"; then
         "$ENGINE" run --rm -v "$app/mended:/mended:ro" -v "$WORK:/out" docker.io/library/ubuntu:26.04 /mended/build.sh /out/mended.tar.xz
+        echo "$from" >"$WORK/mended.from"
     fi
     cp "$WORK/mended.tar.xz" "$app/assets/"
     # The compiler for Mac and Windows programs, kept for both.
     export ZIG=$WORK/zig
-    if [[ ! -e $WORK/mac-parts.tar.xz || -n $(find "$app/mended/mac" -newer "$WORK/mac-parts.tar.xz") ]]; then
+    from=$(sum_of "$app/mended/mac" "$app/mended/zig.sh")
+    if [[ ! -e $WORK/mac-parts.tar.xz ]] || ! is_from "$WORK/mac-parts.from" "$from"; then
         "$app/mended/mac/build.sh" "$WORK/mac-parts.tar.xz"
+        echo "$from" >"$WORK/mac-parts.from"
     fi
     cp "$WORK/mac-parts.tar.xz" "$app/assets/"
-    if [[ ! -e $WORK/speed/speed.tar.xz || -n $(find "$app/speed" -newer "$WORK/speed/speed.tar.xz") ]]; then
+    from="$(sum_of "$app/speed" "$app/mended/zig.sh") $NDK"
+    if [[ ! -e $WORK/speed/speed.tar.xz ]] || ! is_from "$WORK/speed/from" "$from"; then
         NDK_ROOT=$ANDROID_HOME/ndk/$NDK "$app/speed/build.sh" "$WORK/speed"
+        echo "$from" >"$WORK/speed/from"
     fi
     cp "$WORK/speed/speed.tar.xz" "$app/assets/"
+    # What these three were made from: the App center compares it with what a computer already has (Setup.kt).
+    cat "$WORK/mended.from" "$WORK/mac-parts.from" "$WORK/speed/from" >"$app/assets/origins.txt"
     mkdir -p "$WORK/programs"
     cp "$WORK"/speed/barq-speed* "$WORK/programs/"
 }
@@ -306,14 +346,18 @@ stage_system() {
         --work "$WORK/remaster" --tree "$TREE" --apps "$WORK/apps" --arm "$WORK/digitalis-prebuilts" --programs "$WORK/programs" \
         --packages "$WORK/fixes" --licenses "$WORK/licenses" --keys "$MODULE_KEY" --certificate "$KEYS/pc-secureboot.der" \
         --stamp "$STAMP"
+    sum_of "$MODULE_KEY/modules.pem" >"$WORK/system.key"
 }
 
 stage_kernel() {
     [[ -e $MODULE_KEY/modules.der ]] || die "the key of the system's modules is gone: run the stages system and kernel"
     in_container "$CONTAINER" python3 "$HERE/kernel_screen.py" --keys "$MODULE_KEY" "$WORK/release/kernel" "$WORK/kernel"
+    sum_of "$MODULE_KEY/modules.pem" >"$WORK/kernel.key"
 }
 
 stage_iso() {
+    # A kernel of another run would refuse every module of this system.
+    cmp -s "$WORK/system.key" "$WORK/kernel.key" || die "the system and the kernel are not of one run: run the stages system and kernel again"
     mkdir -p "$WORK/dist"
     # build_iso.py signs the kernel again, and wants it where a kernel build leaves it.
     # shellcheck disable=SC2016 # expanded in the container

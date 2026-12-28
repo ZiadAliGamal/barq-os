@@ -25,6 +25,10 @@
 اللي بيظهر للناس هناك لما يضغطوا **الجديد** هو القائمة اللي تحت **اللي اتصلح في النسخة دي** في [ملاحظات الإصدار](release-notes.md)، ونسختها الإنجليزي
 تحت **Mended in this version**. غيّر الاتنين قبل ما تضغط لو في حاجة جديدة.
 
+**ملف النظام الأساسي:** البناء بيبدأ من ملف حجمه 2.2 جيجا، وأصحابه بيمسحوه بعد يوم أو اتنين من أي إصدار جديد. عشان كده GitHub بيحتفظ بنسخة منه
+لوحده من عملية [Keep the base](https://github.com/ZiadAliGamal/barq-os/actions/workflows/base.yml). لو العملية دي بقت حمرا، يبقى الملف راح والمشروع محتاج
+ينتقل لإصدار أساسي أحدث.
+
 </div>
 
 # Publishing a release
@@ -56,3 +60,7 @@ twin above it. Write both before the release.
 one, and takes it only when the checksum of the whole is right; if not, it downloads the whole update the next time. Installed computers follow the release that GitHub calls the latest one, so a version
 that went wrong is taken back by deleting its release: the one before becomes the latest again. Computers that have it already keep it, and get
 the next one.
+
+The build begins with a file of 2.2 GB whose makers delete it a day or two after their next release. [Keep the base](https://github.com/ZiadAliGamal/barq-os/actions/workflows/base.yml)
+keeps a copy in this repository's cache, by itself: as soon as `scripts/image/build.sh` names another release, and twice a week after that. When it turns
+red the file is gone, and the project has to move to a newer release of the base.

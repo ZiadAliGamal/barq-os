@@ -13,7 +13,7 @@ import com.android.server.net.NetworkPolicyManagerService;
 import java.util.Arrays;
 
 /**
- * frameworks/base 0008: an app that does not ask for the internet is kept from all networks when it is installed. During an update,
+ * frameworks/base 0007: an app that does not ask for the internet is kept from all networks when it is installed. During an update,
  * for an app without its code, or from a drive that is not there yet, the answer can be "no" for one that does ask, and the
  * ban stayed for good. It is only put on what the app itself says, is marked as ours, and goes when the permission is there.
  */

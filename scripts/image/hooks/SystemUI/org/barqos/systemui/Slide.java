@@ -23,7 +23,7 @@ import com.android.wm.shell.transition.Transitions.TransitionFinishCallback;
 import java.util.ArrayDeque;
 
 /**
- * frameworks/base 0018: windows that say themselves where they want to be, because they draw their own title bar. What they ask for shows
+ * frameworks/base 0017: windows that say themselves where they want to be, because they draw their own title bar. What they ask for shows
  * at once: it was played as an animation of a third of a second, for every step of a window that follows the pointer. And between the
  * first and the last step the window only slides, which its app says through this binder (hooks/PcWayland, Slider).
  */

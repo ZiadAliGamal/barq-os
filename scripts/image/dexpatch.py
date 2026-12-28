@@ -122,14 +122,24 @@ class Dex:
         struct.pack_into('<H', self.data, found[0] + 2, new)
 
     def change_const4(self, method, old, new, before):
-        """const/4 vX, old -> const/4 vX, new; the one that is right before a call to `before`."""
-        call, last, found = self.method_index(before), None, []
+        """const/4 vX, old -> const/4 vX, new; the last one before a call to `before` that this call gets."""
+        call, last, found = self.method_index(before), {}, []
         for at, op in self.instructions(method):
             if op == 0x12:
-                last = at
-            elif op in (0x6e, 0x70, 0x71, 0x77, 0x74, 0x72) and self.u16(at + 2) == call:
-                if last is not None and self.data[last + 1] >> 4 == old:
-                    found.append(last)
+                last[self.data[at + 1] & 0xf] = at
+            elif 0x6e <= op <= 0x72 or 0x74 <= op <= 0x78:
+                if self.u16(at + 2) != call:
+                    continue
+                if op < 0x74:
+                    # Up to five registers, four bits each; the fifth is beside their number.
+                    words = self.u16(at + 4) | (self.data[at + 1] & 0xf) << 16
+                    given = [words >> 4 * i & 0xf for i in range(self.data[at + 1] >> 4)]
+                else:
+                    given = range(self.u16(at + 4), self.u16(at + 4) + self.data[at + 1])
+                constants = {last[register] for register in given if register in last and self.data[last[register] + 1] >> 4 == old & 0xf}
+                if len(constants) > 1:
+                    raise PatchError(f'{method}: {len(constants)} constants {old} for one call')
+                found += constants
         if len(found) != 1:
             raise PatchError(f'{method}: {len(found)} constants instead of one')
         self.data[found[0] + 1] = (new & 0xf) << 4 | self.data[found[0] + 1] & 0xf

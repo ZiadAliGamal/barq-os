@@ -10,6 +10,7 @@ import java.lang.reflect.Field;
 import java.util.List;
 
 import kotlin.jvm.functions.Function0;
+import kotlin.jvm.functions.Function1;
 import org.lineageos.pcwayland.TaskBounds;
 import org.lineageos.pcwayland.TaskDrag;
 import org.lineageos.pcwayland.core.Bounds;
@@ -29,20 +30,24 @@ public final class Drag {
     /** How much of a window stays on the screen, to take hold of it again. */
     private static final int KEPT_DP = 64;
     private static Drag sNow;
+    private static Context sWindow;
 
     private final TaskDrag owner;
     private final TaskBounds task;
     private final Context context;
+    private final Function1 onMaximize;
     private final float startX, startY;
     private final int slop, kept, displayId;
     private final Bounds before, start, display, stable;
-    private boolean isMoving, isSending, isSliding, isOver;
+    private boolean isMoving, isSending, isSliding, isOver, isToMaximize;
     private Bounds wanted;
+    private Landing landing;
 
-    private Drag(TaskDrag owner, TaskBounds task, float x, float y, float density, Context context) {
+    private Drag(TaskDrag owner, TaskBounds task, float x, float y, float density, Context context, Function1 onMaximize) {
         this.owner = owner;
         this.task = task;
         this.context = context;
+        this.onMaximize = onMaximize;
         startX = x;
         startY = y;
         slop = Math.round(SLOP_DP * density);
@@ -54,10 +59,19 @@ public final class Drag {
         start = fills(before) ? underPointer(restored()) : before;
     }
 
-    /** The title bar of a window asked for it. EDGES: the borders that move, none for the whole window. */
-    public static void begin(TaskDrag owner, TaskBounds task, int edges, float x, float y, float density, View view) {
-        sNow = edges == 0 ? new Drag(owner, task, x, y, density, view.getContext()) : null;
-        if (sNow != null) Slider.find(view.getContext());
+    /** The window that the next {@link #begin} is for. */
+    public static void of(View view) {
+        sWindow = view.getContext();
+    }
+
+    /**
+     * The title bar of a window asked for it. EDGES: the borders that move, none for the whole window. ON_MAXIMIZE takes the bounds
+     * that the window has to go back to, and the program hears that it is maximized.
+     */
+    public static void begin(TaskDrag owner, TaskBounds task, int edges, float x, float y, float density, Function1 onMaximize) {
+        sNow = edges == 0 ? new Drag(owner, task, x, y, density, sWindow, onMaximize) : null;
+        if (sNow != null) Slider.find(sWindow);
+        sWindow = null;
     }
 
     /** Whether the event was for a window that moves. */
@@ -80,18 +94,22 @@ public final class Drag {
             return;
         }
         isOver = true;
-        Landing other = isReleased ? onOtherDisplay(x, y) : null;
-        if (other != null) {
-            task.moveTo(other.getBounds(), other.getDisplayId(), new Function0<Object>() {
-                @Override
-                public Object invoke() {
-                    return null;
-                }
-            });
+        landing = isReleased ? onOtherDisplay(x, y) : null;
+        if (landing != null) {
+            // Nothing of the display that it leaves may come after it: the answer to the step before would have sent the next one there.
+            wanted = null;
+            if (!isSending) land();
             return;
         }
-        Bounds place = isReleased ? placeAt(x, y) : null;
-        want(place == null ? bounds : place);
+        if (isReleased && y <= display.getTop() + 1) {
+            // The last step must land first: what maximizes reads where the window is.
+            wanted = null;
+            isToMaximize = true;
+            if (!isSending) maximize();
+            return;
+        }
+        Bounds half = isReleased ? halfAt(x) : null;
+        want(half == null ? bounds : half);
     }
 
     private Bounds moved(float x, float y) {
@@ -102,15 +120,29 @@ public final class Drag {
         return new Bounds(left, top, left + width, top + height);
     }
 
-    /** The top of the screen maximizes, a side gives its half. */
-    private Bounds placeAt(float x, float y) {
+    private void land() {
+        Landing there = landing;
+        landing = null;
+        task.moveTo(there.getBounds(), there.getDisplayId(), new Function0<Object>() {
+            @Override
+            public Object invoke() {
+                return null;
+            }
+        });
+    }
+
+    @SuppressWarnings("unchecked")
+    private void maximize() {
+        isToMaximize = false;
+        onMaximize.invoke(start);
+    }
+
+    /** A side of the screen gives its half. */
+    private Bounds halfAt(float x) {
         int middle = (stable.getLeft() + stable.getRight()) / 2;
-        Bounds place = null;
-        if (y <= display.getTop() + 1) place = stable;
-        else if (x <= display.getLeft() + 1) place = new Bounds(stable.getLeft(), stable.getTop(), middle, stable.getBottom());
-        else if (x >= display.getRight() - 2) place = new Bounds(middle, stable.getTop(), stable.getRight(), stable.getBottom());
-        if (place != null) sizeBefore(start);
-        return place;
+        if (x <= display.getLeft() + 1) return new Bounds(stable.getLeft(), stable.getTop(), middle, stable.getBottom());
+        if (x >= display.getRight() - 2) return new Bounds(middle, stable.getTop(), stable.getRight(), stable.getBottom());
+        return null;
     }
 
     private Landing onOtherDisplay(float x, float y) {
@@ -139,7 +171,9 @@ public final class Drag {
                 // The shell knows the window from now on.
                 isSliding = Slider.isThere();
                 if (!isSliding) Slider.find(context);
-                send();
+                if (landing != null) land();
+                else if (isToMaximize) maximize();
+                else send();
                 return null;
             }
         });
@@ -171,15 +205,6 @@ public final class Drag {
         float part = (startX - before.getLeft()) / Math.max(1, before.getRight() - before.getLeft());
         int left = Math.round(startX - part * width), top = before.getTop();
         return new Bounds(left, top, left + width, top + height);
-    }
-
-    /** The button in its title bar brings it back to this. */
-    private void sizeBefore(Bounds bounds) {
-        try {
-            memory().set(context, bounds);
-        } catch (ReflectiveOperationException e) {
-            Log.w(TAG, "size of a maximized window: " + e);
-        }
     }
 
     private static Field memory() throws ReflectiveOperationException {

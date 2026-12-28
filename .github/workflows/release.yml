@@ -58,14 +58,43 @@ jobs:
           yes | "$sdkmanager" --licenses >/dev/null || true
           "$sdkmanager" "build-tools;37.0.0" "platforms;android-37.0" "ndk;29.0.14206865" >/dev/null
           df -h / /mnt
+          work=/mnt/barq
+          if (($(df --output=avail / | tail -1) > $(df --output=avail /mnt | tail -1))); then work=/barq; fi
+          echo "WORK=$work" >> "$GITHUB_ENV"
+          echo "BASE_SUM=$(sed -n 's/^PACKAGE_SHA256=//p' scripts/image/build.sh)" >> "$GITHUB_ENV"
+
+      # base.yml has kept it since build.sh names it; its makers may have deleted it already.
+      - name: The base from the cache
+        id: kept
+        uses: actions/cache/restore@v5
+        with:
+          path: ~/barq-base
+          key: base-${{ env.BASE_SUM }}
+
+      - name: The base
+        run: |
+          sudo mkdir -p "$WORK/release"
+          if compgen -G "$HOME/barq-base/*.tar" >/dev/null; then sudo mv ~/barq-base/*.tar "$WORK/release/"; fi
+          sudo scripts/image/build.sh --work "$WORK" base
+          mkdir -p ~/barq-base
+
+      - name: A copy for the cache
+        if: steps.kept.outputs.cache-hit != 'true'
+        run: cp "$WORK"/release/*.tar ~/barq-base/
+
+      - name: The base into the cache
+        if: steps.kept.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v5
+        with:
+          path: ~/barq-base
+          key: base-${{ env.BASE_SUM }}
 
       - name: The ISO and the update
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          work=/mnt/barq
-          if (($(df --output=avail / | tail -1) > $(df --output=avail /mnt | tail -1))); then work=/barq; fi
-          echo "WORK=$work" >> "$GITHUB_ENV"
+          rm -rf ~/barq-base
+          work=$WORK
           stamp=$(date -u +%Y%m%d%H%M)
           build() {
             sudo -E env "PATH=$JAVA_HOME_21_X64/bin:$PATH" JAVA_HOME="$JAVA_HOME_21_X64" BARQ_KEYS="$HOME/barq-keys" \

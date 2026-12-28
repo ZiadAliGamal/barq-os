@@ -22,7 +22,8 @@ public final class Catalog {
         try {
             text = new String(Files.readAllBytes(file.toPath()), "UTF-8");
         } catch (IOException e) {
-            // Not there before the first program is.
+            // Not there before the first program is. One that is there and cannot be read now is asked for again.
+            if (file.exists()) state = null;
         }
         sList = CatalogJson.INSTANCE.read(text);
         sState = state;

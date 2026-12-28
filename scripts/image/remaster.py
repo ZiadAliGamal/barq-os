@@ -261,7 +261,7 @@ XML = {
     },
     # packages/apps/SetupWizard 0006
     'LineageSetupWizard': {'AndroidManifest.xml': Document.right_to_left},
-    # frameworks/base 0011
+    # frameworks/base 0010
     'SystemUI': {'AndroidManifest.xml': lambda manifest: manifest.reword(OLD_LINK, LINK)},
     # packages/apps/Settings 0007
     'Settings': {'res/layout/fallback_home_finishing_boot.xml': readable_start},
@@ -322,7 +322,6 @@ HEADER = f'{SHELL}/windowdecor/viewholder/AppHeaderViewHolder'
 CARDS = 'Lcom/android/systemui/desktop/DesktopHeadsUpCardsWindow;'
 ENTRY = 'Lcom/android/systemui/statusbar/notification/collection/NotificationEntry;'
 STACK = 'Lcom/android/systemui/statusbar/notification/stack/ui/viewmodel'
-THEME = 'Lcom/android/systemui/theme/ThemeOverlayController;'
 LANGUAGES = 'Lorg/lineageos/setupwizard/pc/backend/LanguageBackend;'
 LOCALES = 'Lcom/android/settings/localepicker/SystemLocalePickerFragment$SearchFilter;'
 BAR, BAR_DRAG = f'{LAUNCHER}/taskbar/TaskbarView;', f'{LAUNCHER}/taskbar/TaskbarView$1;'
@@ -374,7 +373,7 @@ def shown(register, how):
 LONGER = {
     'services': {
         'classes2.dex': (
-            # frameworks/base 0008: no ban from the networks that stays after an update.
+            # frameworks/base 0007: no ban from the networks that stays after an update.
             (f'{POLICY}$7;->onReceive(Landroid/content/Context;Landroid/content/Intent;)V',
              f"""if-nez v1, :cond_52
              invoke-virtual {{p0, p2}}, {POLICY}$7;->isSystemApp(I)Z
@@ -405,12 +404,12 @@ LONGER = {
              invoke-static {p3}, Lorg/barqos/server/Networks;->tidy(I)I
              move-result p3
              const/4 v0, 0x0"""),
-            # frameworks/base 0015: a processor's number in the name of a file stays in the digits that files have.
+            # frameworks/base 0014: a processor's number in the name of a file stays in the digits that files have.
             ('Lcom/android/server/power/stats/BatteryStatsImpl;->initPowerProfile()V',
              'invoke-direct {v6, v3, v4}, Lcom/android/internal/os/KernelCpuSpeedReader;-><init>(II)V',
              'invoke-direct {v6, v3, v4}, Lcom/android/internal/os/KernelCpuSpeedReader;-><init>(II)V\n'
              'invoke-static {v6}, Lorg/barqos/server/Digits;->inPathOf(Ljava/lang/Object;)V'),
-            # frameworks/base 0009: Meta+Space and left Alt+Shift change the language of the keyboard.
+            # frameworks/base 0008: Meta+Space and left Alt+Shift change the language of the keyboard.
             (f'{SHORTCUTS}->initSystemShortcuts()V',
              f'const/4 v5, 0x5\nconst/4 v6, 0x1\ninvoke-static {{v3, v4, v5, v6}}, {A_GESTURE}\nmove-result-object v7',
              f'const/16 v5, 0x17\nconst/4 v6, 0x1\ninvoke-static {{v3, v4, v5, v6}}, {A_GESTURE}\nmove-result-object v7\nconst/4 v5, 0x5'),
@@ -422,11 +421,11 @@ LONGER = {
              invoke-static {{p0, p1, p2, v0}}, Lorg/barqos/server/LanguageKeys;->see({KEYS}Landroid/os/IBinder;Landroid/view/KeyEvent;I)V"""),
         ),
         'classes3.dex': (
-            # frameworks/base 0019: a window that draws its own title bar goes over the edge of the screen like all others.
+            # frameworks/base 0018: a window that draws its own title bar goes over the edge of the screen like all others.
             ('Lcom/android/server/wm/AppTaskImpl;->validateTaskMoveRequest(ILandroid/graphics/Rect;Lcom/android/server/wm/Task;IILjava/lang/String;)I',
              'invoke-virtual {p1, p2}, Landroid/graphics/Rect;->contains(Landroid/graphics/Rect;)Z',
              'invoke-static {p1, p2, v1}, Lorg/barqos/server/Windows;->fits(Landroid/graphics/Rect;Landroid/graphics/Rect;I)Z'),
-            # frameworks/base 0010: a damaged file with times of apps goes, instead of stopping the start.
+            # frameworks/base 0009: a damaged file with times of apps goes, instead of stopping the start.
             (f'{USAGE}/UsageStatsDatabase;->readLocked(Landroid/util/AtomicFile;{USAGE}/IntervalStats;Z)V',
              f"""invoke-static {{p1, p2, v0, p0, p3}}, {USAGE}/UsageStatsDatabase;->readLocked(Landroid/util/AtomicFile;{USAGE}/IntervalStats;I{USAGE}/PackagesTokenData;Z)Z
              return-void""",
@@ -703,10 +702,11 @@ LONGER = {
              'move-result p1\nif-eqz p1, :barq_same\n'
              'invoke-virtual {p0}, Lorg/lineageos/pcwayland/WindowActivity;->updateTaskDescription()V\n:barq_same'),
             # packages/apps/PcWayland 0007: a window that draws its own title bar moves like all others.
-            (f'{WAYLAND}/WaylandView;->startDrag(I{WAYLAND}/TaskBounds;)V',
+            (f'{WAYLAND}/WaylandView;->startDrag(I{WAYLAND}/TaskBounds;Lkotlin/jvm/functions/Function1;)V',
              f'iput-object v1, p0, {WAYLAND}/WaylandView;->drag:{WAYLAND}/TaskDrag;',
              f"""iput-object v1, p0, {WAYLAND}/WaylandView;->drag:{WAYLAND}/TaskDrag;
-             invoke-static/range {{v1 .. v7}}, Lorg/barqos/wayland/Drag;->begin({WAYLAND}/TaskDrag;{WAYLAND}/TaskBounds;IFFFLandroid/view/View;)V"""),
+             invoke-static {{p0}}, Lorg/barqos/wayland/Drag;->of(Landroid/view/View;)V
+             invoke-static/range {{v1 .. v7}}, Lorg/barqos/wayland/Drag;->begin({WAYLAND}/TaskDrag;{WAYLAND}/TaskBounds;IFFFLkotlin/jvm/functions/Function1;)V"""),
             (f'{WAYLAND}/WaylandView;->onDrag({WAYLAND}/TaskDrag;Landroid/view/MotionEvent;)Z',
              'const/4 v0, 0x1',
              f"""const/4 v0, 0x1
@@ -800,18 +800,18 @@ LONGER = {
     },
     'SystemUI': {
         'classes.dex': (
-            # frameworks/base 0009: Meta+Space in the list of shortcuts, as what it does.
+            # frameworks/base 0008: Meta+Space in the list of shortcuts, as what it does.
             ('Lcom/android/systemui/keyboard/shortcut/data/source/SystemShortcutsSource;->shortcutGroups(ILkotlin/coroutines/Continuation;)'
              'Ljava/lang/Object;',
              'const v6, 0x7f13053c', 'const v6, 0x7f1305c4'),
-            # frameworks/base 0011: the link with the phone under its own name.
+            # frameworks/base 0010: the link with the phone under its own name.
             (None, OLD_LINK, LINK), (None, f'{OLD_LINK}.hub.PhoneHubService', f'{LINK}.hub.PhoneHubService'), OWN_SWITCH,
             (None, 'Unable to load Lineage power menu actions', 'Unable to load the actions of the power menu'),
-            # frameworks/base 0016: the cards of new notifications at the end of the bar, which is the left in Arabic.
+            # frameworks/base 0015: the cards of new notifications at the end of the bar, which is the left in Arabic.
             (f'{CARDS}->showCard({ENTRY})V',
-             'iput v14, v13, Landroid/view/WindowManager$LayoutParams;->gravity:I',
-             'invoke-static {v14}, Lorg/barqos/systemui/Sides;->of(I)I\nmove-result v14\n'
-             'iput v14, v13, Landroid/view/WindowManager$LayoutParams;->gravity:I'),
+             'iput v15, v14, Landroid/view/WindowManager$LayoutParams;->gravity:I',
+             'invoke-static {v15}, Lorg/barqos/systemui/Sides;->of(I)I\nmove-result v15\n'
+             'iput v15, v14, Landroid/view/WindowManager$LayoutParams;->gravity:I'),
             (f'{CARDS}->showCard({ENTRY})V',
              'invoke-virtual {v10, v1}, Landroid/widget/FrameLayout;->setTranslationX(F)V',
              'invoke-static {v1}, Lorg/barqos/systemui/Sides;->slide(F)F\nmove-result v1\n'
@@ -822,7 +822,7 @@ LONGER = {
              'invoke-virtual {v2, v1}, Landroid/view/ViewPropertyAnimator;->translationX(F)Landroid/view/ViewPropertyAnimator;'),
         ),
         'classes2.dex': (
-            # frameworks/base 0017: the list of notifications opens in its panel. Its place, counted from the left of the screen, was
+            # frameworks/base 0016: the list of notifications opens in its panel. Its place, counted from the left of the screen, was
             # taken for one from the right in Arabic: the list was on the other side of the screen until the panel had opened.
             (f'{STACK}/SharedNotificationContainerViewModel$configurationBasedDimensions$4;->invokeSuspend(Ljava/lang/Object;)Ljava/lang/Object;',
              f'sget-object p0, {STACK}/SharedNotificationContainerViewModel$HorizontalPosition$EdgeToEdge;->INSTANCE:'
@@ -834,23 +834,17 @@ LONGER = {
              move v2, p1
              sget-object p0, {STACK}/SharedNotificationContainerViewModel$HorizontalPosition$EdgeToEdge;->INSTANCE:"""
              f'{STACK}/SharedNotificationContainerViewModel$HorizontalPosition$EdgeToEdge;'),
-            # frameworks/base 0014: the date in the bar is made again from time to time: a change of the language can come before the
+            # frameworks/base 0013: the date in the bar is made again from time to time: a change of the language can come before the
             # texts have changed, and it stayed in the old one.
             ('Lcom/android/systemui/statusbar/policy/VariableDateViewController$intentReceiver$1;->onReceive('
              'Landroid/content/Context;Landroid/content/Intent;)V', 'if-nez v0, :cond_14', 'goto :cond_14'),
-            # frameworks/base 0012: the tool for screenshots stays out of its own screenshots.
+            # frameworks/base 0011: the tool for screenshots stays out of its own screenshots.
             ('Lcom/android/systemui/screencapture/record/largescreen/ui/viewmodel/PreCaptureViewModel;->hideUi()V',
              '.registers 3', '.registers 3\ninvoke-static {}, Lorg/barqos/systemui/Captures;->leaveOut()V'),
-            # frameworks/base 0004: the colors of who is signed in, not of the sign-in screen, after a restart.
-            (f'{THEME[:-1]}$$ExternalSyntheticLambda4;->run()V',
-             'invoke-virtual {v1, v2, p0}, Landroid/util/SparseArray;->put(ILjava/lang/Object;)V',
-             f"""invoke-static {{v0, p0, v2}}, Lorg/barqos/systemui/Colors;->atStart({THEME}Landroid/app/WallpaperColors;I)Landroid/app/WallpaperColors;
-             move-result-object p0
-             invoke-virtual {{v1, v2, p0}}, Landroid/util/SparseArray;->put(ILjava/lang/Object;)V"""),
         ),
         'classes3.dex': (
             (None, *(f'Internal error: failed to encode \\"{address}\\"' for address in PHONE_APP)),
-            # frameworks/base 0013: the taskbar keeps the open programs on a slow computer.
+            # frameworks/base 0012: the taskbar keeps the open programs on a slow computer.
             (f'{SHELL}/common/ExternalInterfaceBinder;->executeRemoteCallWithTaskPermission({SHELL}/common/RemoteCallable;Ljava/lang/String;'
              'Ljava/util/function/Consumer;Z)V',
              f'invoke-interface {{p1, p3}}, {SHELL}/common/ShellExecutor;->executeBlocking(Ljava/lang/Runnable;)V',
@@ -862,7 +856,7 @@ LONGER = {
              f"""invoke-virtual {{v0, v1}}, {SHELL}/sysui/ShellController;->addUserChangeListener({SHELL}/sysui/UserChangeListener;)V
              invoke-static {{p0}}, Lorg/barqos/systemui/DisplayModeKeeper;->watch({CONTROLLER})V
              return-void"""),
-            # frameworks/base 0018: a window that says itself where it wants to be is there at once.
+            # frameworks/base 0017: a window that says itself where it wants to be is there at once.
             (f'{REQUESTS}->handleRequest(Landroid/os/IBinder;Landroid/window/TransitionRequestInfo;)Landroid/window/WindowContainerTransaction;',
              'invoke-virtual {v0}, Landroid/window/TransitionRequestInfo$RequestedLocation;->getDisplayId()I',
              'invoke-static/range {p1 .. p2}, Lorg/barqos/systemui/Slide;->expect(Landroid/os/IBinder;Landroid/window/TransitionRequestInfo;)V\n'
@@ -886,7 +880,7 @@ LONGER = {
              f"""invoke-static {{}}, Landroid/os/SystemClock;->uptimeMillis()J
              move-result-wide v5
              invoke-static {{p0, p1}}, Lorg/barqos/systemui/Displays;->onRequest({TASKS}Landroid/app/ActivityManager$RunningTaskInfo;)V"""),
-            # frameworks/base 0005: the buttons of a window in the color its app asks for.
+            # frameworks/base 0004: the buttons of a window in the color its app asks for.
             (f'{HEADER};->bindData({HEADER}$HeaderData;)V',
              'move-object/from16 v0, p0',
              f"""invoke-static/range {{p0 .. p0}}, Lorg/barqos/systemui/Colors;->keep({HEADER};)V
@@ -936,7 +930,7 @@ LONGER = {
                  return p0"""))),
         ),
         'classes3.dex': (
-            # frameworks/base 0006: overlays, which only change how others look, are not in the lists of apps.
+            # frameworks/base 0005: overlays, which only change how others look, are not in the lists of apps.
             (f'{APP_LIST}->isInAppList({APP_INFO}ZLjava/util/Set;[Ljava/lang/String;)Z',
              'const/4 p0, 0x0\nif-nez p2, :cond_a',
              f"""invoke-virtual {{p1}}, {APP_INFO}->isResourceOverlay()Z
