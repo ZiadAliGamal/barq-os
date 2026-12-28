@@ -172,9 +172,13 @@ get() { # file sha256 url...: a download that is what it was; with more than one
         # A large file from a slow server: go on where the connection broke. A server that is busy (5xx, 429) gets time; when a file is
         # not there, three times are enough.
         local urls=("${@:3}") try code=000 refused=0 is_here=
+        # All of it may be here from a run that ended before it had its name.
+        if [[ -e $1.part ]] && sha256sum -c --quiet --status <<<"$2  $1.part"; then mv "$1.part" "$1"; return; fi
         for try in {0..59}; do
             code=$(curl -fL --no-progress-meter --connect-timeout 30 --speed-limit 1000 --speed-time 60 -C - -o "$1.part" \
                 -w '%{http_code}' "${urls[try % ${#urls[@]}]}") && is_here=1 && break
+            # Nothing comes after its end: what is here is as long as the file, but is not it.
+            [[ $code != 416 ]] || rm -f "$1.part"
             if [[ $code == 4?? && $code != 429 ]] && ((++refused >= 3 * ${#urls[@]})); then break; fi
             sleep $((try < 15 ? try : 15))
         done

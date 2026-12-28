@@ -54,6 +54,7 @@ twin above it. Write both before the release.
 | `BarqOS-….-update.tar` | Installed computers; the system downloads it by itself |
 | `BarqOS-….-update-from-VERSION.tar` | The same for computers that have VERSION, one of the last four: only what changed since then |
 | `blocks.bin` | The next releases: a short sum of every 4 KB of this system, to find out what changed |
+| `sources.txt` | Whoever wants to build exactly this release again: the commits that it is made of |
 | `updates.json`, `changelog.md`, `changelog.ar.md` | The system reads these: what the newest version is, where it is, and what is new |
 
 `scripts/image/update_package.py` makes all but the ISO. A computer puts the new system together from its own and the changes, beside the old
