@@ -57,7 +57,9 @@ jobs:
           sudo apt-get -qq install -y "linux-modules-extra-$(uname -r)" >/dev/null 2>&1 || true
           sudo modprobe -a erofs overlay loop
           sudo apt-get -qq install -y autoconf automake libtool pkg-config \
-            liblz4-dev liblzma-dev libzstd-dev uuid-dev zlib1g-dev python3-pil python3-numpy python3-cryptography zstd >/dev/null
+            qemu-system-x86 ovmf liblz4-dev liblzma-dev libzstd-dev uuid-dev zlib1g-dev python3-pil python3-numpy python3-cryptography zstd >/dev/null
+          # GLib, which the drivers of the fingerprint readers use, wants a newer one than Ubuntu has.
+          sudo python3 -m pip -q install --break-system-packages meson==1.13.1 ninja==1.13.2 packaging
           sdkmanager=$(ls "$ANDROID_HOME"/cmdline-tools/*/bin/sdkmanager | head -1)
           yes | "$sdkmanager" --licenses >/dev/null || true
           "$sdkmanager" "build-tools;37.0.0" "platforms;android-37.0" "ndk;29.0.14206865" >/dev/null
@@ -120,6 +122,22 @@ jobs:
           sudo rm -rf "$work/release"
           build update
           df -h "$work"
+
+      # Nobody gets a version that does not come up to its desktop.
+      - name: The start of the ISO
+        run: |
+          for firmware in uefi bios; do
+            sudo -E scripts/image/start_test.py "$WORK"/dist/BarqOS-*.iso --firmware "$firmware" --pictures "$RUNNER_TEMP/start/$firmware"
+          done
+
+      - name: What its screen showed
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: start
+          path: |
+            ${{ runner.temp }}/start/*/*.png
+            ${{ runner.temp }}/start/*/log.txt
 
       - name: The release
         env:

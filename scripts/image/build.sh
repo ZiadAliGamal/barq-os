@@ -16,8 +16,9 @@
 #   update    the package with which installed computers go to this version, and the list that tells them about it
 #
 # For Ubuntu 24.04 on x86_64, as root: 8 GB of RAM, 35 GB of disk, about an hour on two cores. --work (default: ./work) is
-# where everything goes; nothing of it belongs in Git. Two things have to be there before:
+# where everything goes; nothing of it belongs in Git. Three things have to be there before:
 #   ANDROID_HOME   an Android SDK with build-tools;37.0.0, platforms;android-37.0, ndk;29.0.14206865 and accepted licenses
+#   meson, ninja   and Python's packaging, newer than those of Ubuntu: pip install meson ninja packaging
 #   BARQ_KEYS      the folder of your Secure Boot key (default: ~/barq-keys, made on the first run). Back it up: installed
 #                  computers only take updates that are signed with it. It may not be inside a Git repository.
 #
@@ -273,8 +274,11 @@ with_release() {
 
 stage_programs() {
     [[ -d ${ANDROID_HOME:-}/ndk/$NDK ]] || die "ANDROID_HOME has no ndk/$NDK"
+    need meson ninja
+    python3 -c "import packaging" || die "python3-packaging is missing"
     mkdir -p "$WORK/programs" "$TREE/external/roboto-fonts/font/3.015"
     with_release "$HERE/programs.sh" "$TREE" "$SOURCES" "$WORK/mounted" "$WORK/programs"
+    with_release "$HERE/fingerprint.sh" "$SOURCES" "$WORK/mounted" "$WORK/programs" "$WORK/fingerprint"
     # The start menu of the computer and the preparation screen are written with the system's own font.
     with_release cp "$WORK/mounted/system/fonts/Roboto-Regular.ttf" "$TREE/external/roboto-fonts/font/3.015/"
     with_release cp "$WORK/mounted/system/fonts/RobotoStatic-Regular.ttf" "$TREE/external/roboto-fonts/"

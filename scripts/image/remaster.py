@@ -114,6 +114,14 @@ PROGRAMS = {
     'barq-speed': 'system/system_ext/bin/barq-speed', 'barq-speed-arm64': 'system/system_ext/bin/barq-speed-arm64',
 }
 VENDOR_FILE = 'u:object_r:vendor_file:s0'
+VENDOR_CONFIG = 'u:object_r:vendor_configs_file:s0'
+# The service for fingerprint readers (barq_device_pc_x86_64/fingerprint), which the release does not have, and what tells the system of it.
+FINGERPRINT = {
+    'fingerprint-barq.rc': 'system/vendor/etc/init/fingerprint-barq.rc',
+    'fingerprint-barq.xml': 'system/vendor/etc/vintf/manifest/fingerprint-barq.xml',
+    'android.hardware.fingerprint.xml': 'system/vendor/etc/permissions/sku_fingerprint/android.hardware.fingerprint.xml',
+}
+FINGERPRINT_SERVICE = 'android.hardware.biometrics.fingerprint-service.barq'
 
 # ---- code ------------------------------------------------------------------------------------------------
 
@@ -1365,6 +1373,11 @@ def newer(image, tree, built, certificate):
     for name, target in PROGRAMS.items():
         new = not image.path(target).exists()
         image.put(target, built / name, *(0o755, VENDOR_FILE if target.startswith('system/vendor/') else SYSTEM_FILE) if new else ())
+    for name, target in FINGERPRINT.items():
+        image.put(target, ROOT / 'barq_device_pc_x86_64/fingerprint/etc' / name, 0o644, VENDOR_CONFIG)
+    for path in sorted((built / 'fingerprint-licenses').iterdir()):
+        image.put(f'{LICENSES}/fingerprint/{path.name}', path)
+    image.put(f'system/vendor/bin/hw/{FINGERPRINT_SERVICE}', built / FINGERPRINT_SERVICE, 0o755, 'u:object_r:hal_fingerprint_default_exec:s0')
     # The shape of numbers in every text (barq_vendor_pc_ui/digits).
     for folder in 'lib64', 'lib':
         library = image.path(f'system/{folder}/libminikin.so')
@@ -2026,6 +2039,10 @@ def main():
         manifests(image)
         code(image, a.apps, a.tree)
         labels(image)
+        # A new release may have called something in an app another name: Android would leave our text for it out and say nothing.
+        folders = [p.parent for p in (UI / 'overlay').rglob('AndroidManifest.xml')]
+        if strays := overlays.strays(overlays.build_tools(), image.root, folders, image.work / 'overlays'):
+            raise SystemExit('\n'.join(f'{name}: its app has no {", ".join(extra)}' for name, extra in strays.items()))
         say('Looking for what is left of the base')
         if leftovers.check(image.root) and not a.keep:
             raise SystemExit('not packed')

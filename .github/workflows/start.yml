@@ -1,0 +1,55 @@
+# Starts the ISO of the latest release in a virtual computer, up to the desktop, with both kinds of firmware (scripts/image/start_test.py).
+# release.yml does the same with a new ISO before it publishes that. This one is for the test itself: it runs when that changes, and by
+# hand. The pictures of the screen are kept with the run.
+name: Start the ISO
+
+on:
+  push:
+    branches: [main]
+    paths: [scripts/image/start_test.py, .github/workflows/start.yml]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency: start
+
+jobs:
+  start:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      matrix:
+        firmware: [uefi, bios]
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - name: The test
+        run: |
+          git clone -q "https://github.com/$GITHUB_REPOSITORY" .
+          git checkout -q "$GITHUB_SHA"
+          sudo apt-get -qq update
+          sudo apt-get -qq install -y qemu-system-x86 ovmf >/dev/null
+          ls -l /dev/kvm
+
+      - name: The ISO
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release download --repo "$GITHUB_REPOSITORY" --pattern '*.iso' --pattern '*.iso.sha256' --dir iso
+          cd iso
+          sha256sum -c ./*.sha256
+
+      - name: Its start
+        run: sudo -E scripts/image/start_test.py iso/*.iso --firmware ${{ matrix.firmware }} --pictures pictures
+
+      - name: What the screen showed
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: start-${{ matrix.firmware }}
+          path: |
+            pictures/*.png
+            pictures/log.txt
