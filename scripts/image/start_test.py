@@ -106,11 +106,14 @@ def start(iso, firmware, folder, menu_seconds):
     return computer, monitor
 
 
+def say(text, kind='notice'):
+    # On GitHub it stands on the page of the run.
+    print(f'::{kind}::{text}' if os.environ.get('GITHUB_ACTIONS') else text, flush=True)
+
+
 def stop(text):
-    # On GitHub the reason stands on the page of the run.
-    if os.environ.get('GITHUB_ACTIONS') or os.environ.get('CI'):
-        print(f'::error::{text}', flush=True)
-    sys.exit(text)
+    say(text, 'error')
+    sys.exit(1)
 
 
 def main():
@@ -138,6 +141,7 @@ def main():
                     stop(f'{a.firmware}: it does not come so far that {meaning}' + (f': {panic[0].decode(errors="replace")}' if panic else ''))
                 time.sleep(1)
             print(f'{a.firmware}: {meaning}, after {time.time() - began:.0f} s', flush=True)
+        took = time.time() - began - a.menu
         up_to = len(log.read_bytes())
         time.sleep(a.stays * 60)
         colors = picture(monitor, a.pictures, 'desktop')
@@ -146,7 +150,7 @@ def main():
             stop(f'{a.firmware}: it does not stay up: ' + '; '.join(ended[:5]))
         if colors < 50:
             stop(f'{a.firmware}: the screen stays empty ({colors} colors)')
-        print(f'{a.firmware}: it stays up, and the screen shows {colors} colors')
+        say(f'{a.firmware}: {a.iso.name} was through with its start after {took:.0f} s, stayed up for {a.stays:g} minutes, and shows {colors} colors')
     finally:
         computer.kill()
 

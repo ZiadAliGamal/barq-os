@@ -23,6 +23,8 @@ computer; what was wrong there is mended in this version.
 | Windows programs | Notepad++, WinRAR in Arabic and OpenTTD: their own installers, then the programs, from Files and the start menu |
 | Mac programs | Transmission from its `.dmg`, and TextEdit |
 | Notifications in Arabic, with one bar and with two | New ones come from the left, the panels open on the side of their button, and the chip of what is playing has its own place |
+| Fingerprints, with a reader that a program plays | Set up under Settings, unlocking, a wrong finger, five wrong ones, deleting, and a reader that is pulled out. No real reader was tried |
+| The start of the ISO | GitHub starts every new ISO in a virtual computer, with UEFI and with BIOS, before it is published |
 | Startup apps | A Ubuntu and a Windows program open after a restart, in a window and in the background |
 
 ## More programs
