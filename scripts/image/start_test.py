@@ -32,8 +32,8 @@ MILESTONES = (
 NEEDED = rb'zygote|surfaceflinger|servicemanager|system_server|vold|keystore2|vendor\.hwcomposer[^\']*|vendor\.graphics\.allocator[^\']*'
 ENDED = re.compile(rb"Service '(" + NEEDED + rb")' \(pid \d+\)[^\n]*(exited with status|received signal)[^\n]*")
 PANIC = re.compile(rb'Kernel panic[^\n]*')
-# Which part of the screen may change while nothing happens, and which part has to when the start menu or a window opens.
-STILL, MENU, WINDOW = 0.03, 0.08, 0.15
+# Which part of the screen may change while nothing happens, and which part has to when the start menu (16%) or the settings (26%) open.
+STILL, MENU, WINDOW = 0.03, 0.08, 0.2
 OVMF = [('/usr/share/OVMF/OVMF_CODE_4M.fd', '/usr/share/OVMF/OVMF_VARS_4M.fd'), ('/usr/share/OVMF/OVMF_CODE.fd', '/usr/share/OVMF/OVMF_VARS.fd')]
 
 
@@ -147,9 +147,10 @@ def answers(monitor, folder, patience):
 
 
 def start(iso, firmware, folder, menu_seconds):
+    # The width of the screen has to be a multiple of 16: this graphics card of QEMU's shows others aslant.
     has_kvm = Path('/dev/kvm').exists()
     command = ['qemu-system-x86_64', '-machine', 'q35,vmport=off', '-accel', 'kvm' if has_kvm else 'tcg,thread=multi', '-cpu', 'host' if has_kvm else 'max,-smap',
-               '-smp', '4' if has_kvm else '2', '-m', '6144' if has_kvm else '4300', '-display', 'none', '-device', 'virtio-vga,xres=1366,yres=768',
+               '-smp', '4' if has_kvm else '2', '-m', '6144' if has_kvm else '4300', '-display', 'none', '-device', 'virtio-vga,xres=1280,yres=800',
                '-device', 'qemu-xhci', '-device', 'usb-tablet', '-device', 'usb-kbd',
                '-drive', f'file={iso},format=raw,if=none,id=stick,readonly=on', '-device', 'usb-storage,drive=stick,bootindex=0',
                '-netdev', 'user,id=net', '-device', 'virtio-net-pci,netdev=net',
