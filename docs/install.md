@@ -102,7 +102,7 @@ under **System updates**. The computer only takes updates that are signed with t
 - **Netflix and the like** do not play in their apps (no Widevine).
 - NVIDIA's own driver; the open one is there.
 - Some fingerprint readers, such as those of ThinkPads of 2016 to 2018, HP's EliteBook G5 and G6, and Dell's Latitude: they have no open driver. When the
-  computer has one that is known, **Fingerprint** is on the page Security of the settings.
+  computer has one that is known, **Fingerprint** is under **Settings > Security & privacy > Device unlock**.
 
 ## When something goes wrong
 

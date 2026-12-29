@@ -119,7 +119,7 @@ What the drivers inside can do. It has been tried on few real computers so far, 
 | Wi-Fi, Bluetooth | Most chips of Intel, Realtek, MediaTek, Qualcomm and Broadcom | Broadcom's BCM4352, BCM4360 and BCM43142 have no open driver |
 | Sound, cameras | Built-in and USB | Differs between laptops |
 | Sleep | Most laptops | Some wake up only in part |
-| Fingerprint readers | About 260 on USB, most of Goodix, Synaptics, ELAN, FocalTech, EgisTec, FPC and Realtek: set up under Settings > Security | New in this version, and not tried on a real one yet. Not those of ThinkPads of 2016 to 2018, HP's EliteBook G5 and G6, and Dell's Latitude, which have no open driver |
+| Fingerprint readers | About 260 on USB, most of Goodix, Synaptics, ELAN, FocalTech, EgisTec, FPC and Realtek: set up under Settings > Security & privacy > Device unlock | New in this version, and not tried on a real one yet. Not those of ThinkPads of 2016 to 2018, HP's EliteBook G5 and G6, and Dell's Latitude, which have no open driver |
 | Virtual machines | With 3D acceleration | Slow without it |
 
 ## Limits of this version

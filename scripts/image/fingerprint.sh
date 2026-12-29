@@ -47,6 +47,12 @@ cpu_family = 'x86_64'
 cpu = 'x86_64'
 endian = 'little'
 END
+# The sources, each at its commit. A server that is busy for a moment gets another try.
+for try in 1 2 3; do
+    (cd "$WORK/source" && meson subprojects download) >"$WORK/download.log" 2>&1 && break
+    ((try < 3)) || { tail -20 "$WORK/download.log" >&2; exit 1; }
+    sleep $((try * 20))
+done
 rm -rf "$WORK/build"
 meson setup "$WORK/build" "$WORK/source" --cross-file "$WORK/android.ini" -Dinterface="$WORK/interface" -Dboringssl="$SOURCES/boringssl/include" \
     -Dsystem="$SYSTEM/vendor/lib64" -Ddrivers="$DRIVERS" >"$WORK/setup.log" || { tail -40 "$WORK/setup.log" >&2; exit 1; }

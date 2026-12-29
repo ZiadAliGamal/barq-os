@@ -43,7 +43,7 @@ Windows بضغطة لكل واحد، والجهاز بينزّلها من أصح
 - بعد تحديث النظام، الجزء بتاع برامج Windows وMac بيتحدّث لوحده، ومن غير ما يقفل برامج Windows اللي فاتحها. وزرار **إيقاف** بيوقف التثبيت فعلًا.
 - **برامج Mac**: تحديث البرنامج مش بيشيل القديم غير لما الجديد يبقى موجود كله. والملف الناقص، أو المعمول لمعالجات Apple، بتظهر له رسالة تقول المشكلة إيه.
 - **الوضع الداكن** بيوصل لبرامج Windows وهي مفتوحة، على كل الأجهزة. وتطبيقات بدء التشغيل مش بتستنى تحديث برامج Windows وMac.
-- **قارئ البصمة**: لو جهازك فيه قارئ من حوالي 260 نوع معروفين، هتلاقي **بصمة الإصبع** في **الإعدادات ← الأمان**، وبتفتح بيها القفل وبتأكد بيها هويتك
+- **قارئ البصمة**: لو جهازك فيه قارئ من حوالي 260 نوع معروفين، هتلاقي **بصمة الإصبع** في **الإعدادات ← الأمان والخصوصية ← فتح قفل الجهاز**، وبتفتح بيها القفل وبتأكد بيها هويتك
   في التطبيقات. كلمة السر بتتطلب بعد كل تشغيل للجهاز، زي الموبايل. الميزة جديدة، ولسه ما اتجربتش على قارئ حقيقي.
 - **ألعاب Windows كانت بتبقى أبطأ بعد تحديث النظام**: التحديث كان بيقفل تسريع كارت الشاشة ليها من غير ما يقول. اتصلح، وبيرجع لوحده مع التحديث ده.
 - **لو تحديث برامج Windows أو Mac ما كملش**، من نقص مساحة أو قطع كهربا، اللي كان شغال بيفضل شغال.
@@ -126,7 +126,7 @@ Everything of yours stays.
   own processors, says so.
 - **The dark theme** reaches Windows programs that are open on every computer. Apps that start with the computer do not wait for the update of
   Windows and Mac programs.
-- **Fingerprint readers**: when the computer has one of about 260 that are known, **Fingerprint** is under **Settings > Security**. It opens the lock screen
+- **Fingerprint readers**: when the computer has one of about 260 that are known, **Fingerprint** is under **Settings > Security & privacy > Device unlock**. It opens the lock screen
   and tells apps that it is you. The password is asked for after every start, as on phones. This is new, and was not tried on a real reader yet.
 - **Games for Windows were slower after an update of the system**: it turned their use of the graphics card off without a word. This update brings it back.
 - **When an update of the Windows or Mac programs does not come to its end**, for want of room or of electricity, what worked goes on working.
