@@ -651,6 +651,12 @@ LONGER = {
              'invoke-virtual {p0, p1}, Landroid/app/Activity;->startActivity(Landroid/content/Intent;)V',
              'invoke-static {p0, p1}, Lorg/barqos/files/Types;->direct(Landroid/content/Context;Landroid/content/Intent;)V\n'
              'invoke-virtual {p0, p1}, Landroid/app/Activity;->startActivity(Landroid/content/Intent;)V'),
+            # 0005: "Open with" says which programs are for Windows and for Mac.
+            ('Lorg/lineageos/pcfiles/FileLauncher$$ExternalSyntheticLambda1;->invoke(Ljava/lang/Object;)Ljava/lang/Object;',
+             'invoke-virtual {v2, v5, p1}, Landroid/content/Context;->getString(I[Ljava/lang/Object;)Ljava/lang/String;\nmove-result-object p1',
+             'invoke-virtual {v2, v5, p1}, Landroid/content/Context;->getString(I[Ljava/lang/Object;)Ljava/lang/String;\nmove-result-object p1\n'
+             'invoke-static {p1, v0, v1}, Lorg/barqos/files/Types;->named(Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)Ljava/lang/String;\n'
+             'move-result-object p1'),
         ),
     },
     'PcLogin': {
@@ -792,6 +798,81 @@ LONGER = {
              return-object v0
              :barq_unread
              sget-object v0, {WAYLAND}/core/CatalogJson;->INSTANCE:{WAYLAND}/core/CatalogJson;"""),
+            # packages/apps/PcWayland 0014: a menu that reaches over the edge of its window has one of its own.
+            (f'{WAYLAND}/WindowHub;->onWindowMapped(ILjava/lang/String;Ljava/lang/String;IIIZ)V',
+             '.registers 21',
+             f""".registers 21
+             invoke-static/range {{p0 .. p6}}, Lorg/barqos/wayland/Overlays;->mapped({WAYLAND}/WindowHub;ILjava/lang/String;Ljava/lang/String;III)Z
+             move-result v0
+             if-eqz v0, :barq_window
+             return-void
+             :barq_window"""),
+            (f'{WAYLAND}/WindowHub;->onWindowUnmapped(I)V',
+             '.registers 3',
+             """.registers 3
+             invoke-static {p1}, Lorg/barqos/wayland/Overlays;->unmapped(I)Z
+             move-result v0
+             if-eqz v0, :barq_window
+             return-void
+             :barq_window"""),
+            (f'{WAYLAND}/WindowHub;->onWindowSized(IIIII)V',
+             '.registers 6',
+             """.registers 7
+             invoke-static {p1, p2, p3}, Lorg/barqos/wayland/Overlays;->sized(III)Z
+             move-result v0
+             if-eqz v0, :barq_window
+             return-void
+             :barq_window"""),
+            (f'{WAYLAND}/WindowHub;->onCursor(I[IIIIIIII)V',
+             '.registers 10',
+             """.registers 11
+             invoke-static/range {p1 .. p9}, Lorg/barqos/wayland/Overlays;->cursor(I[IIIIIIII)Z
+             move-result v0
+             if-eqz v0, :barq_window
+             return-void
+             :barq_window"""),
+            # 0014 and packages/apps/PcWayland 0015: "not responding" is said only of a program that does not respond.
+            (f'{WAYLAND}/WindowHub;->onWindowChanged(ILjava/lang/String;Ljava/lang/String;)V',
+             'invoke-static {p2, v0}, Lkotlin/jvm/internal/Intrinsics;->checkNotNullParameter(Ljava/lang/Object;Ljava/lang/String;)V',
+             """invoke-static {p2, v0}, Lkotlin/jvm/internal/Intrinsics;->checkNotNullParameter(Ljava/lang/Object;Ljava/lang/String;)V
+             invoke-static {p1, p3}, Lorg/barqos/wayland/Overlays;->changed(ILjava/lang/String;)Z
+             move-result v0
+             if-nez v0, :barq_done
+             invoke-static {p1, p3}, Lorg/barqos/wayland/Answers;->is(ILjava/lang/String;)Z
+             move-result v0
+             if-eqz v0, :barq_window
+             :barq_done
+             return-void
+             :barq_window"""),
+            (f'{WAYLAND}/WindowHub;->requestClose(I)V',
+             f'invoke-static {{p1}}, {WAYLAND}/NativeCompositor;->nativeClose(I)V',
+             f'invoke-static {{p1}}, Lorg/barqos/wayland/Answers;->asked(I)V\ninvoke-static {{p1}}, {WAYLAND}/NativeCompositor;->nativeClose(I)V'),
+            (f'{WAYLAND}/WindowHub;->onCloseUnanswered(I{WAYLAND}/WindowHub$Record;)V',
+             '.registers 5',
+             f""".registers 5
+             invoke-static {{p1, p2}}, Lorg/barqos/wayland/Answers;->came(I{WAYLAND}/WindowHub$Record;)Z
+             move-result v0
+             if-eqz v0, :barq_silent
+             return-void
+             :barq_silent"""),
+            # packages/apps/PcWayland 0016: a window that its program makes larger stays on the screen.
+            (f'{WAYLAND}/TaskFit;->fit()V',
+             f"""invoke-virtual {{v0, v1, v2, v3, v4}}, {WAYLAND}/core/WindowPlacement;->resizedBy({WAYLAND}/core/Bounds;II{WAYLAND}/core/Bounds;){WAYLAND}/core/Bounds;
+             move-result-object v6""",
+             f"""invoke-virtual {{v0, v1, v2, v3, v4}}, {WAYLAND}/core/WindowPlacement;->resizedBy({WAYLAND}/core/Bounds;II{WAYLAND}/core/Bounds;){WAYLAND}/core/Bounds;
+             move-result-object v6
+             iget-object v0, p0, {WAYLAND}/TaskFit;->task:{WAYLAND}/TaskBounds;
+             invoke-static {{v0, v1, v6}}, Lorg/barqos/wayland/Room;->of({WAYLAND}/TaskBounds;{WAYLAND}/core/Bounds;{WAYLAND}/core/Bounds;){WAYLAND}/core/Bounds;
+             move-result-object v6"""),
+            # packages/apps/PcWayland 0017: a file on a USB drive opens where it is.
+            (f'{WAYLAND}/core/OpenWith;->containerPathOf(Ljava/lang/String;Ljava/util/List;Ljava/lang/String;)Ljava/lang/String;',
+             f'invoke-direct {{p0, p1}}, {WAYLAND}/core/OpenWith;->normalizedParts(Ljava/lang/String;)Ljava/util/List;',
+             f"""invoke-static {{p1}}, Lorg/barqos/wayland/Sticks;->inside(Ljava/lang/String;)Ljava/lang/String;
+             move-result-object v0
+             if-eqz v0, :barq_storage
+             return-object v0
+             :barq_storage
+             invoke-direct {{p0, p1}}, {WAYLAND}/core/OpenWith;->normalizedParts(Ljava/lang/String;)Ljava/util/List;"""),
             # packages/apps/PcWayland 0012: a screen that has not changed.
             (f'{WAYLAND}/DisplaySync;->pushAll()V',
              f'invoke-static/range {{v10 .. v18}}, {WAYLAND}/NativeCompositor;->nativeSetDisplay(IIIFIIIII)V',
@@ -1869,7 +1950,7 @@ def code(image, apps, tree):
         compiler.server(image.lower / SERVICES)
 
 
-def names(image):
+def names(image, programs):
     """Ours in what is no app: files that people read, and the programs for Linux apps. leftovers.py finds what this misses."""
     say('Our name outside the apps')
     for name in UNUSED:
@@ -1895,6 +1976,8 @@ def names(image):
             image.path(old).unlink()
     # packages/apps/PcWayland 0003: the program that starts the X server, which knows a virtual machine's card.
     image.put(f'{LINUX}/bin/Xwayland', (Path(__file__).resolve().parent / 'x-server.sh').read_bytes())
+    # packages/apps/PcWayland 0014 to 0016: the bridge for X11 programs, with satellite.patch (bridge/README.md).
+    image.put(f'{LINUX}/bin/xwayland-satellite', (programs / 'xwayland-satellite').read_bytes())
     others = [name for name in MOVED if name not in CODE]
     for name in others:
         move(image, name)
@@ -2047,7 +2130,7 @@ def main():
         looks(image)
         licenses(image, a.licenses)
         start_screens(image, a.tree)
-        names(image)
+        names(image, a.programs)
         manifests(image)
         code(image, a.apps, a.tree)
         labels(image)

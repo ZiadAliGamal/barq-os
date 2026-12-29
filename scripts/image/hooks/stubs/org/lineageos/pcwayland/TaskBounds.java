@@ -6,6 +6,7 @@ import org.lineageos.pcwayland.core.Bounds;
 import org.lineageos.pcwayland.core.DisplaySpot;
 
 public final class TaskBounds {
+    public TaskBounds(android.app.Activity activity) { }
     public Bounds current() { return null; }
     public Bounds display() { return null; }
     public Bounds stable() { return null; }

@@ -1,0 +1,1132 @@
+diff --git a/src/lib.rs b/src/lib.rs
+index d3bf003..2dc607a 100644
+--- a/src/lib.rs
++++ b/src/lib.rs
+@@ -14,11 +14,21 @@ use std::process::{Command, ExitStatus, Stdio};
+ use wayland_server::{Display, ListeningSocket};
+ use xcb::x;
+ 
++/// What a window is told about itself (_NET_WM_STATE and WM_STATE).
++#[derive(Debug, Default, Clone, Copy, PartialEq, Eq)]
++pub struct WindowStates {
++    pub fullscreen: bool,
++    pub maximized: bool,
++    pub minimized: bool,
++}
++
+ pub trait XConnection: Sized + 'static {
+     type X11Selection: X11Selection;
+ 
+     fn set_window_dims(&mut self, window: x::Window, dims: PendingSurfaceState) -> bool;
+-    fn set_fullscreen(&mut self, window: x::Window, fullscreen: bool);
++    fn set_states(&mut self, window: x::Window, states: WindowStates);
++    /// The part of the screen that a maximized window fills.
++    fn set_work_area(&mut self, width: i32, height: i32);
+     fn focus_window(&mut self, window: x::Window, output_name: Option<String>);
+     fn send_take_focus(&mut self, window: x::Window);
+     fn close_window(&mut self, window: x::Window);
+diff --git a/src/server/clientside.rs b/src/server/clientside.rs
+index 664c909..37944d9 100644
+--- a/src/server/clientside.rs
++++ b/src/server/clientside.rs
+@@ -121,6 +121,7 @@ pub(super) struct MyWorld {
+     pub clipboard: SelectionEvents<SelectionOffer>,
+     pub primary: SelectionEvents<PrimarySelectionOffer>,
+     pub pending_activations: Vec<(xcb::x::Window, String)>,
++    pub work_area: Option<(i32, i32)>,
+ }
+ 
+ impl MyWorld {
+@@ -135,6 +136,7 @@ impl MyWorld {
+             clipboard: Default::default(),
+             primary: Default::default(),
+             pending_activations: Vec::new(),
++            work_area: None,
+         }
+     }
+ }
+@@ -268,6 +270,51 @@ impl Dispatch<WlSurface, DecorationMarker> for MyWorld {
+     }
+ }
+ 
++/// The window that only asks how much of the screen a maximized window gets.
++pub(super) struct Probe;
++
++impl Dispatch<WlSurface, Probe> for MyWorld {
++    fn event(
++        _: &mut Self,
++        _: &WlSurface,
++        _: <WlSurface as Proxy>::Event,
++        _: &Probe,
++        _: &Connection,
++        _: &QueueHandle<Self>,
++    ) {
++    }
++}
++
++impl Dispatch<XdgSurface, Probe> for MyWorld {
++    fn event(
++        _: &mut Self,
++        _: &XdgSurface,
++        _: <XdgSurface as Proxy>::Event,
++        _: &Probe,
++        _: &Connection,
++        _: &QueueHandle<Self>,
++    ) {
++    }
++}
++
++impl Dispatch<XdgToplevel, Probe> for MyWorld {
++    fn event(
++        state: &mut Self,
++        _: &XdgToplevel,
++        event: <XdgToplevel as Proxy>::Event,
++        _: &Probe,
++        _: &Connection,
++        _: &QueueHandle<Self>,
++    ) {
++        if let Event::<XdgToplevel>::ConfigureBounds { width, height } = event
++            && width > 0
++            && height > 0
++        {
++            state.work_area = Some((width, height));
++        }
++    }
++}
++
+ macro_rules! push_events {
+     ($type:ident) => {
+         impl Dispatch<$type, Entity> for MyWorld {
+diff --git a/src/server/event.rs b/src/server/event.rs
+index acf51d9..40aaeab 100644
+--- a/src/server/event.rs
++++ b/src/server/event.rs
+@@ -386,18 +386,50 @@ impl SurfaceEvents {
+                 );
+ 
+                 let mut role = data.get::<&mut SurfaceRole>().unwrap();
++                // An overlay stays where its program put it, in the size that it gave it.
++                let is_overlay = {
++                    let window_data = data.get::<&WindowData>().unwrap();
++                    window_data.attrs.role.is_popup() && window_data.popup_parent.is_some()
++                };
++                if is_overlay {
++                    drop(role);
++                    update_surface_viewport(
++                        &state.inner.world,
++                        state.inner.world.query_one(target).unwrap(),
++                    );
++                    return;
++                }
+                 if let SurfaceRole::Toplevel(Some(toplevel)) = &mut *role {
+-                    let prev_fs = toplevel.fullscreen;
+-                    toplevel.fullscreen =
+-                        states.contains(&(u32::from(xdg_toplevel::State::Fullscreen) as u8));
+-                    if toplevel.fullscreen != prev_fs {
+-                        state.connection.set_fullscreen(
+-                            *data.get::<&x::Window>().unwrap(),
+-                            toplevel.fullscreen,
+-                        );
+-                        if let Some(decorations) = toplevel.decoration.satellite.as_mut() {
+-                            decorations.handle_fullscreen(toplevel.fullscreen);
++                    let has =
++                        |state: xdg_toplevel::State| states.contains(&(u32::from(state) as u8));
++                    let previous = toplevel.states;
++                    toplevel.states.fullscreen = has(xdg_toplevel::State::Fullscreen);
++                    toplevel.states.maximized = has(xdg_toplevel::State::Maximized);
++                    if toplevel.states.maximized {
++                        toplevel.wants_maximized = false;
++                    }
++                    if has(xdg_toplevel::State::Activated) {
++                        if toplevel.is_away {
++                            toplevel.states.minimized = false;
++                            toplevel.is_away = false;
+                         }
++                    } else if toplevel.states.minimized {
++                        toplevel.is_away = true;
++                    }
++                    if toplevel.states != previous {
++                        state
++                            .connection
++                            .set_states(*data.get::<&x::Window>().unwrap(), toplevel.states);
++                    }
++                    if toplevel.states.fullscreen != previous.fullscreen
++                        && let Some(decorations) = toplevel.decoration.satellite.as_mut()
++                    {
++                        decorations.handle_fullscreen(toplevel.states.fullscreen);
++                    }
++                    // The window is there now: what was asked for before may have been forgotten.
++                    if toplevel.wants_maximized && toplevel.xdg.configured {
++                        toplevel.wants_maximized = false;
++                        toplevel.toplevel.set_maximized();
+                     }
+                 };
+ 
+@@ -413,7 +445,17 @@ impl SurfaceEvents {
+             }
+             // TODO: support capabilities (minimize, maximize, etc)
+             xdg_toplevel::Event::WmCapabilities { .. } => {}
+-            xdg_toplevel::Event::ConfigureBounds { .. } => {}
++            xdg_toplevel::Event::ConfigureBounds { width, height } => {
++                let scale = data.get::<&SurfaceScaleFactor>().map_or(1.0, |s| s.0);
++                let area = (
++                    (width as f64 * scale) as i32,
++                    (height as f64 * scale) as i32,
++                );
++                if width > 0 && height > 0 && state.inner.work_area != Some(area) {
++                    state.inner.work_area = Some(area);
++                    state.connection.set_work_area(area.0, area.1);
++                }
++            }
+             ref other => warn!("unhandled xdgtoplevel event: {other:?}"),
+         }
+     }
+@@ -461,6 +503,15 @@ impl SurfaceEvents {
+             }
+             xdg_popup::Event::Repositioned { .. } => {}
+             xdg_popup::Event::PopupDone => {
++                // The window that it belonged to is gone. One of a single pixel is there for nobody to see: programs, Wine first of all,
++                // keep in it the windows that they draw in out of sight, and the X server throws away what is in a window that is not
++                // there. Their picture stays black from then on.
++                let is_hidden = data
++                    .get::<&WindowData>()
++                    .is_some_and(|window| window.attrs.dims.width <= 1 && window.attrs.dims.height <= 1);
++                if is_hidden {
++                    return;
++                }
+                 state
+                     .connection
+                     .unmap_window(*data.get::<&x::Window>().unwrap());
+diff --git a/src/server/mod.rs b/src/server/mod.rs
+index a436331..4b3180a 100644
+--- a/src/server/mod.rs
++++ b/src/server/mod.rs
+@@ -10,7 +10,7 @@ use self::event::*;
+ use crate::xstate::{
+     Decorations, MoveResizeDirection, WindowDims, WindowRole, WmHints, WmName, WmNormalHints,
+ };
+-use crate::{X11Selection, XConnection, timespec_from_millis};
++use crate::{WindowStates, X11Selection, XConnection, timespec_from_millis};
+ use clientside::MyWorld;
+ use decoration::{DecorationsData, DecorationsDataSatellite};
+ use hecs::Entity;
+@@ -112,6 +112,9 @@ struct WindowAttributes {
+     group: Option<x::Window>,
+     decorations: Option<Decorations>,
+     transient_for: Option<x::Window>,
++    start_maximized: bool,
++    /// A question of its owner (_NET_WM_STATE_MODAL).
++    modal: bool,
+ }
+ 
+ impl WindowAttributes {
+@@ -132,6 +135,10 @@ struct WindowData {
+     attrs: WindowAttributes,
+     output_offset: WindowOutputOffset,
+     activation_token: Option<String>,
++    /// The toplevel that a popup was put on.
++    popup_parent: Option<x::Window>,
++    /// The overlay that a popup came out of, as a menu does out of another: where that one is shown, it is too.
++    overlay_parent: Option<x::Window>,
+ }
+ 
+ impl WindowData {
+@@ -146,6 +153,8 @@ impl WindowData {
+             },
+             output_offset: WindowOutputOffset::default(),
+             activation_token,
++            popup_parent: None,
++            overlay_parent: None,
+         }
+     }
+ 
+@@ -239,7 +248,11 @@ struct XdgSurfaceData {
+ struct ToplevelData {
+     toplevel: XdgToplevel,
+     xdg: XdgSurfaceData,
+-    fullscreen: bool,
++    states: WindowStates,
++    /// Asked for before the window was there, which some compositors do not remember.
++    wants_maximized: bool,
++    /// The window has lost the focus since it was minimized: the next focus brings it back.
++    is_away: bool,
+     decoration: decoration::DecorationsData,
+ }
+ 
+@@ -392,6 +405,12 @@ fn handle_new_globals<'a, S: X11Selection + 'static>(
+     }
+ }
+ 
++/// Only Barq OS has this global: its desktop knows what the name of an overlay means.
++const OVERLAY_DESKTOP: &str = "pc_tray_manager_v1";
++const OVERLAY_PREFIX: &str = "org.barqos.popup/";
++/// For a moment before the class of a window: its program was asked to close it and takes its messages.
++const ANSWER_PREFIX: &str = "org.barqos.answers/";
++
+ #[derive(Debug, Copy, Clone, PartialEq, Eq, Hash)]
+ pub(super) struct GlobalName(pub u32);
+ 
+@@ -436,8 +455,11 @@ impl<S: X11Selection> XConnection for NoConnection<S> {
+     fn raise_to_top(&mut self, _: x::Window) {
+         debug!("could not raise window to top without XWayland initialized");
+     }
+-    fn set_fullscreen(&mut self, _: x::Window, _: bool) {
+-        debug!("could not toggle fullscreen without XWayland initialized");
++    fn set_states(&mut self, _: x::Window, _: WindowStates) {
++        debug!("could not set states without XWayland initialized");
++    }
++    fn set_work_area(&mut self, _: i32, _: i32) {
++        debug!("could not set the work area without XWayland initialized");
+     }
+     fn set_window_dims(&mut self, _: x::Window, _: crate::server::PendingSurfaceState) -> bool {
+         debug!("could not set window dimensions without XWayland initialized");
+@@ -491,6 +513,9 @@ pub struct InnerServerState<S: X11Selection> {
+     updated_outputs: Vec<Entity>,
+     new_scale: Option<f64>,
+     current_scale: f64,
++    pub work_area: Option<(i32, i32)>,
++    /// The desktop shows popups that are larger than their window, or lie over its edge, in windows of their own.
++    has_overlays: bool,
+ }
+ 
+ impl<S: X11Selection> ServerState<NoConnection<S>> {
+@@ -499,13 +524,14 @@ impl<S: X11Selection> ServerState<NoConnection<S>> {
+         server_connection: Option<UnixStream>,
+         client: UnixStream,
+     ) -> Self {
++        let is_own_connection = server_connection.is_none();
+         let connection = if let Some(stream) = server_connection {
+             Connection::from_socket(stream).unwrap()
+         } else {
+             Connection::connect_to_env().unwrap()
+         };
+ 
+-        let (global_list, queue) = registry_queue_init::<MyWorld>(&connection).unwrap();
++        let (global_list, mut queue) = registry_queue_init::<MyWorld>(&connection).unwrap();
+         let qh = queue.handle();
+ 
+         let xdg_wm_base = global_list
+@@ -562,7 +588,27 @@ impl<S: X11Selection> ServerState<NoConnection<S>> {
+             .contents()
+             .with_list(|globals| handle_new_globals::<S>(&mut globals_map, &dh, globals));
+ 
+-        let world = MyWorld::new(global_list);
++        let has_overlays = global_list
++            .contents()
++            .with_list(|globals| globals.iter().any(|g| g.interface == OVERLAY_DESKTOP));
++
++        let mut world = MyWorld::new(global_list);
++        // X11 programs read the work area when they start, before they have a window: ask with one that is never shown.
++        if is_own_connection {
++            let surface = compositor.create_surface(&qh, clientside::Probe);
++            let xdg = xdg_wm_base.get_xdg_surface(&surface, &qh, clientside::Probe);
++            let toplevel = xdg.get_toplevel(&qh, clientside::Probe);
++            surface.commit();
++            for _ in 0..3 {
++                if world.work_area.is_some() || queue.roundtrip(&mut world).is_err() {
++                    break;
++                }
++            }
++            toplevel.destroy();
++            xdg.destroy();
++            surface.destroy();
++        }
++        let work_area = world.work_area;
+         let client = dh.insert_client(client, std::sync::Arc::new(())).unwrap();
+ 
+         let inner = InnerServerState {
+@@ -600,6 +646,8 @@ impl<S: X11Selection> ServerState<NoConnection<S>> {
+             updated_outputs: Vec::new(),
+             new_scale: None,
+             current_scale: 1.0,
++            work_area,
++            has_overlays,
+             decoration_manager,
+             world,
+         };
+@@ -758,8 +806,11 @@ impl<C: XConnection> ServerState<C> {
+                     self.connection.send_take_focus(window);
+                 } else {
+                     self.connection.focus_window(window, output_name);
+-                    if !is_popup {
+-                        self.last_focused_toplevel = Some(window);
++                }
++                if !is_popup {
++                    self.last_focused_toplevel = Some(window);
++                    if let Some(question) = self.question_of(window) {
++                        self.activate_window(question);
+                     }
+                 }
+             } else if self.unfocus {
+@@ -805,15 +856,56 @@ impl<C: XConnection> ServerState<C> {
+         }
+     }
+ 
++    /// A window that starts maximized gets its size at once: one that comes up small, is told that it is not maximized, and is
++    /// maximized after that, changes its shape three times while the program still makes it.
++    pub fn fill_work_area(&mut self, window: x::Window) {
++        let Some((width, height)) = self.inner.work_area else {
++            return;
++        };
++        let Some(id) = self.inner.windows.get(&window).copied() else {
++            return;
++        };
++        let (x, y) = {
++            let mut win = self.inner.world.get::<&mut WindowData>(id).unwrap();
++            if !win.attrs.start_maximized || win.mapped || win.attrs.role.is_popup() {
++                return;
++            }
++            win.attrs.dims.width = width as u16;
++            win.attrs.dims.height = height as u16;
++            (win.attrs.dims.x as i32, win.attrs.dims.y as i32)
++        };
++        let dims = PendingSurfaceState {
++            x: x.max(0),
++            y: y.max(0),
++            width,
++            height,
++        };
++        self.connection.set_window_dims(window, dims);
++    }
++
++    pub fn minimize_window(&mut self, window: x::Window) {
++        let mut states = None;
++        self.with_toplevel(window, "minimize", |toplevel| {
++            toplevel.toplevel.set_minimized();
++            toplevel.states.minimized = true;
++            toplevel.is_away = false;
++            states = Some(toplevel.states);
++        });
++        if let Some(states) = states {
++            self.connection.set_states(window, states);
++        }
++    }
++
+     fn close_x_window(&mut self, window: x::Window) {
++        // Nothing would happen: the program waits for the answer to its question. It is what the person has to see.
++        if let Some(question) = self.question_of(window) {
++            debug!("{window:?} waits for {question:?}, not closing");
++            self.activate_window(question);
++            self.window_answered(window);
++            return;
++        }
+         debug!("sending close request to {window:?}");
+         self.connection.close_window(window);
+-        if self.last_focused_toplevel == Some(window) {
+-            self.last_focused_toplevel.take();
+-        }
+-        if self.last_hovered == Some(window) {
+-            self.last_hovered.take();
+-        }
+     }
+ }
+ 
+@@ -1134,9 +1226,20 @@ impl<S: X11Selection + 'static> InnerServerState<S> {
+             SurfaceRole::Toplevel(Some(_)) => {
+                 win.attrs.dims.width = dims.width;
+                 win.attrs.dims.height = dims.height;
++                let parent = win
++                    .overlay_parent
++                    .or(win.popup_parent)
++                    .filter(|_| win.attrs.role.is_popup());
+                 drop(query);
+                 drop(win);
+-                update_surface_viewport(&self.world, self.world.query_one(data.entity()).unwrap());
++                let entity = data.entity();
++                update_surface_viewport(&self.world, self.world.query_one(entity).unwrap());
++                if let Some(name) = parent.and_then(|p| self.overlay_name(entity, p))
++                    && let Ok(role) = self.world.get::<&SurfaceRole>(entity)
++                    && let SurfaceRole::Toplevel(Some(toplevel)) = &*role
++                {
++                    toplevel.toplevel.set_app_id(name);
++                }
+             }
+             other => warn!("Non popup ({other:?}) being reconfigured, behavior may be off."),
+         }
+@@ -1219,7 +1322,7 @@ impl<S: X11Selection + 'static> InnerServerState<S> {
+             SetState::Add => toplevel.toplevel.set_fullscreen(None),
+             SetState::Remove => toplevel.toplevel.unset_fullscreen(),
+             SetState::Toggle => {
+-                if toplevel.fullscreen {
++                if toplevel.states.fullscreen {
+                     toplevel.toplevel.unset_fullscreen()
+                 } else {
+                     toplevel.toplevel.set_fullscreen(None)
+@@ -1228,6 +1331,128 @@ impl<S: X11Selection + 'static> InnerServerState<S> {
+         }
+     }
+ 
++    /// The program of a window that was asked to close is there. When the window stays all the same, that is what the program wants.
++    pub fn window_answered(&mut self, window: x::Window) {
++        if !self.has_overlays {
++            return;
++        }
++        let Some(id) = self.windows.get(&window).copied() else {
++            return;
++        };
++        let class = self
++            .world
++            .get::<&WindowData>(id)
++            .ok()
++            .and_then(|data| data.attrs.class.clone())
++            .unwrap_or_default();
++        self.with_toplevel(window, "tell about", |toplevel| {
++            toplevel
++                .toplevel
++                .set_app_id(format!("{ANSWER_PREFIX}{class}"));
++            toplevel.toplevel.set_app_id(class);
++        });
++    }
++
++    pub fn set_maximized(&mut self, window: x::Window, state: super::xstate::SetState) {
++        use crate::xstate::SetState;
++        self.with_toplevel(window, "maximize", |toplevel| {
++            let maximize = match state {
++                SetState::Add => true,
++                SetState::Remove => false,
++                SetState::Toggle => !toplevel.states.maximized,
++            };
++            toplevel.wants_maximized = false;
++            if maximize {
++                toplevel.toplevel.set_maximized();
++            } else {
++                toplevel.toplevel.unset_maximized();
++            }
++        });
++    }
++
++    /// Said with the window's first properties, before it is on the screen.
++    pub fn set_start_states(&mut self, window: x::Window, maximized: bool, modal: bool) {
++        if let Some(id) = self.windows.get(&window).copied()
++            && let Ok(mut win) = self.world.get::<&mut WindowData>(id)
++        {
++            win.attrs.start_maximized = maximized;
++            win.attrs.modal = modal;
++        }
++    }
++
++    fn with_toplevel(&self, window: x::Window, what: &str, act: impl FnOnce(&mut ToplevelData)) {
++        let role = self
++            .windows
++            .get(&window)
++            .copied()
++            .and_then(|id| self.world.entity(id).ok())
++            .and_then(|data| data.get::<&mut SurfaceRole>());
++        match role {
++            Some(mut role) => match &mut *role {
++                SurfaceRole::Toplevel(Some(toplevel)) => act(toplevel),
++                other => warn!("Tried to {what} non toplevel {window:?} ({other:?})"),
++            },
++            None => warn!("Tried to {what} unknown window {window:?}"),
++        }
++    }
++
++    /// The window that this one waits for: a program that asks something takes no input in the window under the question. Whoever
++    /// asks for the window needs the question, wherever it is behind other windows.
++    fn question_of(&self, window: x::Window) -> Option<x::Window> {
++        let mut found = None;
++        let mut current = window;
++        for _ in 0..16 {
++            let next = self
++                .world
++                .query::<(&x::Window, &WindowData, &SurfaceRole)>()
++                .iter()
++                .find(|(_, (_, data, role))| {
++                    data.mapped
++                        && data.attrs.modal
++                        && data.attrs.transient_for == Some(current)
++                        && matches!(role, SurfaceRole::Toplevel(Some(_)))
++                })
++                .map(|(_, (window, ..))| *window);
++            let Some(next) = next else { break };
++            found = Some(next);
++            current = next;
++        }
++        found
++    }
++
++    /// The window itself, or the toplevel that it was put on as a popup.
++    fn toplevel_under(&self, window: x::Window) -> Option<x::Window> {
++        let id = self.windows.get(&window).copied()?;
++        let data = self.world.get::<&WindowData>(id).ok()?;
++        if data.attrs.role.is_popup() {
++            data.popup_parent
++        } else {
++            Some(window)
++        }
++    }
++
++    /// The toplevel that the owner of a popup is, or is on.
++    fn popup_owner(&self, window: x::Window) -> Option<x::Window> {
++        let id = self.windows.get(&window).copied()?;
++        let mut owner = self
++            .world
++            .get::<&WindowData>(id)
++            .ok()?
++            .attrs
++            .transient_for?;
++        for _ in 0..16 {
++            let id = self.windows.get(&owner).copied()?;
++            let entity = self.world.entity(id).ok()?;
++            entity.get::<&SurfaceRole>()?;
++            let data = entity.get::<&WindowData>()?;
++            if !data.attrs.role.is_popup() {
++                return Some(owner);
++            }
++            owner = data.popup_parent?;
++        }
++        None
++    }
++
+     pub fn set_transient_for(&mut self, window: x::Window, parent: x::Window) {
+         let Some(mut win) = self
+             .windows
+@@ -1414,7 +1639,10 @@ impl<S: X11Selection + 'static> InnerServerState<S> {
+ 
+             let window_data = data.get::<&WindowData>().unwrap();
+             if window_data.attrs.role.is_popup() {
+-                popup_for = self.last_hovered.or(self.last_focused_toplevel);
++                popup_for = self
++                    .popup_owner(window)
++                    .or_else(|| self.toplevel_under(self.last_hovered?))
++                    .or(self.last_focused_toplevel);
+             }
+             splash = window_data.attrs.role == WindowRole::Splash;
+ 
+@@ -1428,7 +1656,25 @@ impl<S: X11Selection + 'static> InnerServerState<S> {
+             }
+         }
+ 
+-        let (role, is_toplevel) = if let Some(parent) = popup_for {
++        self.world
++            .get::<&mut WindowData>(entity)
++            .unwrap()
++            .popup_parent = popup_for;
++
++        let overlay_parent = self
++            .last_hovered
++            .filter(|_| popup_for.is_some())
++            .filter(|hovered| self.is_overlay_of(*hovered, popup_for));
++        self.world
++            .get::<&mut WindowData>(entity)
++            .unwrap()
++            .overlay_parent = overlay_parent;
++        let overlay_for = overlay_parent.or(popup_for);
++        let overlay = overlay_for.and_then(|parent| self.overlay_name(entity, parent));
++        let (role, is_toplevel) = if let (Some(parent), Some(name)) = (overlay_for, overlay) {
++            let data = self.create_overlay(entity, xdg_surface, parent, name);
++            (SurfaceRole::Toplevel(Some(data)), true)
++        } else if let Some(parent) = popup_for {
+             let data = self.create_popup(entity, xdg_surface, parent);
+             (SurfaceRole::Popup(Some(data)), false)
+         } else {
+@@ -1456,6 +1702,102 @@ impl<S: X11Selection + 'static> InnerServerState<S> {
+         is_toplevel
+     }
+ 
++    /// An xdg_popup is part of its window for this desktop, and is cut at the window's edges. One that does not fit becomes a window
++    /// of its own, with a name that says where it belongs: `org.barqos.popup/X,Y/CLASS`, counted from its parent's corner.
++    fn overlay_name(&self, entity: Entity, parent: x::Window) -> Option<String> {
++        if !self.has_overlays {
++            return None;
++        }
++        let popup = self.world.get::<&WindowData>(entity).ok()?;
++        let parent_id = self.windows.get(&parent).copied()?;
++        let parent_data = self.world.get::<&WindowData>(parent_id).ok()?;
++        let scale = self
++            .world
++            .get::<&SurfaceScaleFactor>(parent_id)
++            .map_or(1.0, |s| s.0);
++        let (its, dims) = (parent_data.attrs.dims, popup.attrs.dims);
++        let (x, y) = (dims.x as i32 - its.x as i32, dims.y as i32 - its.y as i32);
++        let is_inside = x >= 0
++            && y >= 0
++            && x + dims.width as i32 <= its.width as i32
++            && y + dims.height as i32 <= its.height as i32;
++        let is_overlay = self
++            .world
++            .get::<&SurfaceRole>(entity)
++            .is_ok_and(|role| matches!(*role, SurfaceRole::Toplevel(_)));
++        if is_inside && !is_overlay && popup.overlay_parent.is_none() {
++            return None;
++        }
++        let class = popup
++            .attrs
++            .class
++            .as_deref()
++            .or(parent_data.attrs.class.as_deref())
++            .unwrap_or_default();
++        Some(format!(
++            "{OVERLAY_PREFIX}{},{}/{class}",
++            (x as f64 / scale) as i32,
++            (y as f64 / scale) as i32
++        ))
++    }
++
++    /// Whether [window] is an overlay on the screen, of the toplevel [parent].
++    fn is_overlay_of(&self, window: x::Window, parent: Option<x::Window>) -> bool {
++        self.windows.get(&window).copied().is_some_and(|id| {
++            self.world.get::<&WindowData>(id).is_ok_and(|data| {
++                data.mapped && data.attrs.role.is_popup() && data.popup_parent == parent
++            }) && self
++                .world
++                .get::<&SurfaceRole>(id)
++                .is_ok_and(|role| matches!(*role, SurfaceRole::Toplevel(Some(_))))
++        })
++    }
++
++    fn create_overlay(
++        &mut self,
++        entity: Entity,
++        xdg: XdgSurface,
++        parent: x::Window,
++        name: String,
++    ) -> ToplevelData {
++        let parent_id = self.windows[&parent];
++        let parent_scale = self
++            .world
++            .get::<&SurfaceScaleFactor>(parent_id)
++            .map_or(1.0, |s| s.0);
++        if let Ok(mut scale) = self.world.get::<&mut SurfaceScaleFactor>(entity) {
++            scale.0 = parent_scale;
++        }
++
++        let toplevel = xdg.get_toplevel(&self.qh, entity);
++        toplevel.set_app_id(name);
++        if let Ok(role) = self.world.get::<&SurfaceRole>(parent_id)
++            && let SurfaceRole::Toplevel(Some(parent)) = &*role
++        {
++            toplevel.set_parent(Some(&parent.toplevel));
++        }
++        let wl = self.decoration_manager.as_ref().map(|manager| {
++            let decoration = manager.get_toplevel_decoration(&toplevel, &self.qh, entity);
++            decoration.set_mode(zxdg_toplevel_decoration_v1::Mode::ClientSide);
++            decoration
++        });
++        ToplevelData {
++            xdg: XdgSurfaceData {
++                surface: xdg,
++                configured: false,
++                pending: None,
++            },
++            toplevel,
++            states: WindowStates::default(),
++            wants_maximized: false,
++            is_away: false,
++            decoration: DecorationsData {
++                wl,
++                satellite: None,
++            },
++        }
++    }
++
+     fn create_toplevel(
+         &mut self,
+         entity: Entity,
+@@ -1512,6 +1854,10 @@ impl<S: X11Selection + 'static> InnerServerState<S> {
+         if fullscreen {
+             toplevel.set_fullscreen(None);
+         }
++        let wants_maximized = window.attrs.start_maximized && !fullscreen;
++        if wants_maximized {
++            toplevel.set_maximized();
++        }
+ 
+         let wl_decoration = self.decoration_manager.as_ref().map(|decoration_manager| {
+             let decoration =
+@@ -1588,7 +1934,9 @@ impl<S: X11Selection + 'static> InnerServerState<S> {
+                 pending: None,
+             },
+             toplevel,
+-            fullscreen: false,
++            states: WindowStates::default(),
++            wants_maximized,
++            is_away: false,
+             decoration: DecorationsData {
+                 wl: wl_decoration,
+                 satellite: sat_decoration,
+diff --git a/src/server/tests.rs b/src/server/tests.rs
+index fa70c7d..f048a3b 100644
+--- a/src/server/tests.rs
++++ b/src/server/tests.rs
+@@ -210,10 +210,12 @@ impl super::XConnection for FakeXConnection {
+     }
+ 
+     #[track_caller]
+-    fn set_fullscreen(&mut self, window: xcb::x::Window, fullscreen: bool) {
+-        self.window_mut(window).fullscreen = fullscreen;
++    fn set_states(&mut self, window: xcb::x::Window, states: crate::WindowStates) {
++        self.window_mut(window).fullscreen = states.fullscreen;
+     }
+ 
++    fn set_work_area(&mut self, _: i32, _: i32) {}
++
+     #[track_caller]
+     fn set_window_dims(&mut self, window: Window, state: super::PendingSurfaceState) -> bool {
+         self.window_mut(window).dims = WindowDims {
+diff --git a/src/xstate/mod.rs b/src/xstate/mod.rs
+index 6f08eb9..127c95c 100644
+--- a/src/xstate/mod.rs
++++ b/src/xstate/mod.rs
+@@ -6,7 +6,7 @@ use selection::{Selection, SelectionState};
+ mod tests;
+ mod xresources;
+ 
+-use crate::XConnection;
++use crate::{WindowStates, XConnection};
+ use bitflags::bitflags;
+ use log::{debug, trace, warn};
+ use std::collections::HashMap;
+@@ -251,7 +251,11 @@ impl XState {
+     ) -> super::RealServerState {
+         let mut c = RealConnection::new(self.connection.clone(), self.atoms.clone());
+         c.update_outputs(self.root);
+-        server_state.upgrade_connection(c)
++        let mut state = server_state.upgrade_connection(c);
++        if let Some((width, height)) = state.work_area {
++            state.connection.set_work_area(width, height);
++        }
++        state
+     }
+ 
+     fn set_root_property<P: x::PropEl>(&self, property: x::Atom, r#type: x::Atom, data: &[P]) {
+@@ -293,6 +297,10 @@ impl XState {
+                 self.atoms.motif_wm_hints,
+                 self.atoms.net_wm_state,
+                 self.atoms.wm_fullscreen,
++                self.atoms.maximized_vert,
++                self.atoms.maximized_horz,
++                self.atoms.hidden,
++                self.atoms.workarea,
+                 self.atoms.moveresize,
+             ],
+         );
+@@ -495,12 +503,49 @@ impl XState {
+                         list.push(x::ConfigWindow::Height(e.height().into()));
+                     }
+ 
++                    let before = self
++                        .connection
++                        .wait_for_reply(self.connection.send_request(&x::GetGeometry {
++                            drawable: x::Drawable::Window(e.window()),
++                        }));
+                     unwrap_or_skip_bad_window_cont!(self.connection.send_and_check_request(
+                         &x::ConfigureWindow {
+                             window: e.window(),
+                             value_list: &list,
+                         }
+                     ));
++                    // The X server tells the program only of what changes. One that asked for what it has already, or for a place, which
++                    // it does not get, waits for an answer all the same (ICCCM 4.1.5): Wine sends nothing more about the window until
++                    // then, such as that it is not full screen any more.
++                    if let Ok(before) = before
++                        && list.iter().all(|value| match value {
++                            x::ConfigWindow::X(x) => *x == i32::from(before.x()),
++                            x::ConfigWindow::Y(y) => *y == i32::from(before.y()),
++                            x::ConfigWindow::Width(width) => *width == u32::from(before.width()),
++                            x::ConfigWindow::Height(height) => *height == u32::from(before.height()),
++                            _ => false,
++                        })
++                    {
++                        let event = x::ConfigureNotifyEvent::new(
++                            e.window(),
++                            e.window(),
++                            x::WINDOW_NONE,
++                            before.x(),
++                            before.y(),
++                            before.width(),
++                            before.height(),
++                            before.border_width(),
++                            false,
++                        );
++                        unwrap_or_skip_bad_window_cont!(self.connection.send_and_check_request(
++                            &x::SendEvent {
++                                propagate: false,
++                                destination: x::SendEventDest::Window(e.window()),
++                                event_mask: x::EventMask::STRUCTURE_NOTIFY,
++                                event: &event,
++                            }
++                        ));
++                    }
+                 }
+                 xcb::Event::X(x::Event::ClientMessage(e)) => {
+                     self.handle_client_message(e, server_state);
+@@ -559,6 +604,27 @@ impl XState {
+                         _ => {}
+                     }
+                 }
++                // Both directions come in one message. A window that only fills one of them is not known on Wayland.
++                let maximized = [self.atoms.maximized_vert, self.atoms.maximized_horz];
++                if maximized.contains(&prop1) && maximized.contains(&prop2) {
++                    server_state.set_maximized(e.window(), action);
++                }
++            }
++            x if x == self.atoms.wm_protocols => {
++                let x::ClientMessageData::Data32(data) = e.data() else {
++                    unreachable!();
++                };
++                if data[0] == self.atoms.wm_ping.resource_id() {
++                    server_state.window_answered(x::Window::new(data[2]));
++                }
++            }
++            x if x == self.atoms.wm_change_state => {
++                let x::ClientMessageData::Data32(data) = e.data() else {
++                    unreachable!();
++                };
++                if data[0] == WmState::Iconic as u32 {
++                    server_state.minimize_window(e.window());
++                }
+             }
+             x if x == self.atoms.active_win => {
+                 server_state.activate_window(e.window());
+@@ -652,6 +718,15 @@ impl XState {
+             server_state.set_win_hints(window, hints);
+         }
+ 
++        // What the program asks for before the window is there.
++        let states = self.get_net_wm_state(window)?;
++        server_state.set_start_states(
++            window,
++            states.contains(&self.atoms.maximized_vert)
++                && states.contains(&self.atoms.maximized_horz),
++            states.contains(&self.atoms.modal),
++        );
++
+         let transient_for = self.get_transient_for(window)?;
+         let override_redirect = self.get_override_redirect(window)?;
+         server_state.set_override_redirect(window, override_redirect);
+@@ -677,7 +752,8 @@ impl XState {
+             );
+         }
+         server_state.set_window_role(window, role);
+-        if let Some(parent) = transient_for.and_then(|t| (!role.is_popup()).then_some(t)) {
++        server_state.fill_work_area(window);
++        if let Some(parent) = transient_for {
+             server_state.set_transient_for(window, parent);
+         }
+ 
+@@ -795,6 +871,14 @@ impl XState {
+             .map(Option::flatten)
+     }
+ 
++    fn get_net_wm_state(&self, window: x::Window) -> XResult<Vec<x::Atom>> {
++        let cookie = self.get_property_cookie(window, self.atoms.net_wm_state, x::ATOM_ATOM, 32);
++        let resolver = |reply: x::GetPropertyReply| reply.value::<x::Atom>().to_vec();
++        PropertyCookieWrapper::new(&self.connection, cookie)
++            .resolve(resolver)
++            .map(Option::unwrap_or_default)
++    }
++
+     fn get_net_wm_window_types(&self, window: x::Window) -> XResult<Option<Vec<x::Atom>>> {
+         let cookie = self.get_property_cookie(window, self.window_atoms.ty, x::ATOM_ATOM, 10);
+         let resolver = |reply: x::GetPropertyReply| reply.value::<x::Atom>().to_vec();
+@@ -896,6 +980,7 @@ xcb::atoms_struct! {
+         wm_protocols => b"WM_PROTOCOLS" only_if_exists = false,
+         wm_take_focus => b"WM_TAKE_FOCUS" only_if_exists = false,
+         wm_delete_window => b"WM_DELETE_WINDOW" only_if_exists = false,
++        wm_ping => b"_NET_WM_PING" only_if_exists = false,
+         wm_transient_for => b"WM_TRANSIENT_FOR" only_if_exists = false,
+         wm_state => b"WM_STATE" only_if_exists = false,
+         wm_s0 => b"WM_S0" only_if_exists = false,
+@@ -905,6 +990,14 @@ xcb::atoms_struct! {
+         wm_pid => b"_NET_WM_PID" only_if_exists = false,
+         net_wm_state => b"_NET_WM_STATE" only_if_exists = false,
+         wm_fullscreen => b"_NET_WM_STATE_FULLSCREEN" only_if_exists = false,
++        maximized_vert => b"_NET_WM_STATE_MAXIMIZED_VERT" only_if_exists = false,
++        maximized_horz => b"_NET_WM_STATE_MAXIMIZED_HORZ" only_if_exists = false,
++        hidden => b"_NET_WM_STATE_HIDDEN" only_if_exists = false,
++        modal => b"_NET_WM_STATE_MODAL" only_if_exists = false,
++        wm_change_state => b"WM_CHANGE_STATE" only_if_exists = false,
++        workarea => b"_NET_WORKAREA" only_if_exists = false,
++        current_desktop => b"_NET_CURRENT_DESKTOP" only_if_exists = false,
++        number_of_desktops => b"_NET_NUMBER_OF_DESKTOPS" only_if_exists = false,
+         active_win => b"_NET_ACTIVE_WINDOW" only_if_exists = false,
+         client_list => b"_NET_CLIENT_LIST" only_if_exists = false,
+         supported => b"_NET_SUPPORTED" only_if_exists = false,
+@@ -1357,12 +1450,34 @@ impl XConnection for RealConnection {
+         true
+     }
+ 
+-    fn set_fullscreen(&mut self, window: x::Window, fullscreen: bool) {
+-        let data = if fullscreen {
+-            std::slice::from_ref(&self.atoms.wm_fullscreen)
+-        } else {
+-            &[]
+-        };
++    fn set_states(&mut self, window: x::Window, states: WindowStates) {
++        // The other states are the program's own: they stay.
++        let ours = [
++            self.atoms.wm_fullscreen,
++            self.atoms.maximized_vert,
++            self.atoms.maximized_horz,
++            self.atoms.hidden,
++        ];
++        let cookie = self.connection.send_request(&x::GetProperty {
++            window,
++            delete: false,
++            property: self.atoms.net_wm_state,
++            r#type: x::ATOM_ATOM,
++            long_offset: 0,
++            long_length: 32,
++        });
++        let reply = unwrap_or_skip_bad_window_ret!(self.connection.wait_for_reply(cookie));
++        let mut data = reply.value::<x::Atom>().to_vec();
++        data.retain(|atom| !ours.contains(atom));
++        if states.fullscreen {
++            data.push(self.atoms.wm_fullscreen);
++        }
++        if states.maximized {
++            data.extend([self.atoms.maximized_vert, self.atoms.maximized_horz]);
++        }
++        if states.minimized {
++            data.push(self.atoms.hidden);
++        }
+ 
+         if let Err(e) = self
+             .connection
+@@ -1371,10 +1486,45 @@ impl XConnection for RealConnection {
+                 window,
+                 property: self.atoms.net_wm_state,
+                 r#type: x::ATOM_ATOM,
+-                data,
++                data: &data,
+             })
+         {
+-            warn!("Failed to set fullscreen state on {window:?} ({e})");
++            warn!("Failed to set states of {window:?} ({e})");
++        }
++
++        let state = if states.minimized {
++            WmState::Iconic
++        } else {
++            WmState::Normal
++        };
++        if let Err(e) = self.connection.send_and_check_request(&x::ChangeProperty {
++            mode: x::PropMode::Replace,
++            window,
++            property: self.atoms.wm_state,
++            r#type: self.atoms.wm_state,
++            data: &[state as u32, 0],
++        }) {
++            debug!("ChangeProperty failed ({window:?}: {e:?})");
++        }
++    }
++
++    fn set_work_area(&mut self, width: i32, height: i32) {
++        let root = self.root_window();
++        let area = [0, 0, width as u32, height as u32];
++        for (property, data) in [
++            (self.atoms.number_of_desktops, &[1u32][..]),
++            (self.atoms.current_desktop, &[0u32][..]),
++            (self.atoms.workarea, &area[..]),
++        ] {
++            if let Err(e) = self.connection.send_and_check_request(&x::ChangeProperty {
++                mode: x::PropMode::Replace,
++                window: root,
++                property,
++                r#type: x::ATOM_CARDINAL,
++                data,
++            }) {
++                warn!("Failed to set the work area ({e})");
++            }
+         }
+     }
+ 
+@@ -1481,6 +1631,30 @@ impl XConnection for RealConnection {
+                 event_mask: x::EventMask::empty(),
+                 event,
+             }));
++
++            // A program may keep its window. Whether it has stopped is another question.
++            if reply.value::<x::Atom>().contains(&self.atoms.wm_ping) {
++                let data = [
++                    self.atoms.wm_ping.resource_id(),
++                    x::CURRENT_TIME,
++                    window.resource_id(),
++                    0,
++                    0,
++                ];
++                let event = &x::ClientMessageEvent::new(
++                    window,
++                    self.atoms.wm_protocols,
++                    x::ClientMessageData::Data32(data),
++                );
++                unwrap_or_skip_bad_window_ret!(self.connection.send_and_check_request(
++                    &x::SendEvent {
++                        destination: x::SendEventDest::Window(window),
++                        propagate: false,
++                        event_mask: x::EventMask::empty(),
++                        event,
++                    }
++                ));
++            }
+         } else {
+             unwrap_or_skip_bad_window_ret!(self.connection.send_and_check_request(&x::KillClient {
+                 resource: window.resource_id()
+diff --git a/tests/integration.rs b/tests/integration.rs
+index d35a065..b255a8f 100644
+--- a/tests/integration.rs
++++ b/tests/integration.rs
+@@ -1836,6 +1836,62 @@ fn popup_done() {
+     assert_eq!(reply.map_state(), x::MapState::Unmapped);
+ }
+ 
++/// Programs draw out of sight in windows inside one of a single pixel, which belongs to no other window.
++#[test]
++fn hidden_helper_stays_when_its_popup_is_done() {
++    let mut f = Fixture::new();
++    let mut conn = Connection::new(&f.display);
++    let toplevel = conn.new_window(conn.root, 0, 0, 20, 20, false);
++    f.map_as_toplevel(&mut conn, toplevel);
++
++    let helper = conn.new_window(conn.root, 0, 0, 1, 1, true);
++    let surface = f.map_as_popup(&mut conn, helper);
++    f.testwl.popup_done(surface);
++    f.wait_and_dispatch();
++
++    let reply = conn
++        .wait_for_reply(conn.send_request(&x::GetWindowAttributes { window: helper }))
++        .expect("Couldn't get window attributes");
++    assert_eq!(reply.map_state(), x::MapState::Viewable);
++}
++
++/// ICCCM 4.1.5: a program that asks for the size that it has gets an answer.
++#[test]
++fn request_for_the_same_size_is_answered() {
++    let mut f = Fixture::new();
++    let mut conn = Connection::new(&f.display);
++    let window = conn.new_window(conn.root, 0, 0, 200, 100, false);
++    f.map_as_toplevel(&mut conn, window);
++    f.wait_and_dispatch();
++    let geometry = conn.get_reply(&x::GetGeometry {
++        drawable: x::Drawable::Window(window),
++    });
++    conn.send_and_check_request(&x::ChangeWindowAttributes {
++        window,
++        value_list: &[x::Cw::EventMask(x::EventMask::STRUCTURE_NOTIFY)],
++    })
++    .unwrap();
++    while conn.poll_for_event().unwrap().is_some() {}
++
++    conn.send_and_check_request(&x::ConfigureWindow {
++        window,
++        value_list: &[
++            x::ConfigWindow::Width(geometry.width().into()),
++            x::ConfigWindow::Height(geometry.height().into()),
++        ],
++    })
++    .unwrap();
++    f.wait_and_dispatch();
++
++    match conn.await_event() {
++        xcb::Event::X(x::Event::ConfigureNotify(e)) => {
++            assert_eq!(e.window(), window);
++            assert_eq!((e.width(), e.height()), (geometry.width(), geometry.height()));
++        }
++        other => panic!("unexpected event {other:?}"),
++    }
++}
++
+ #[test]
+ fn negative_output_coordinates() {
+     let mut f = Fixture::new();

@@ -30,8 +30,41 @@ public final class Types {
             case "pkg":
                 return "application/vnd.apple.installer+xml";
             default:
-                return null;
+                return more(extension);
         }
+    }
+
+    /** packages/apps/PcFiles 0005: kinds that Files does not know, so that "Open with" has the programs for them. */
+    private static String more(String extension) {
+        for (int i = 0; i < MORE.length; i += 2) {
+            if ((" " + MORE[i] + " ").contains(" " + extension + " ")) return MORE[i + 1];
+        }
+        return null;
+    }
+
+    private static final String[] MORE = {
+        "flv", "video/x-flv", "vob mpe", "video/mpeg", "mts m2ts", "video/mp2t", "ogv", "video/ogg", "rm rmvb", "application/vnd.rn-realmedia",
+        "asf", "video/x-ms-asf", "divx", "video/x-msvideo", "3g2", "video/3gpp2", "f4v", "video/mp4",
+        "ape", "audio/x-ape", "aif aiff", "audio/x-aiff", "mka", "audio/x-matroska", "m3u m3u8", "audio/x-mpegurl", "ac3", "audio/ac3",
+        "psd", "image/vnd.adobe.photoshop", "xcf", "image/x-xcf", "djvu djv", "image/vnd.djvu", "eps ps ai", "application/postscript",
+        "cr2 nef arw", "image/x-dcraw", "dwg", "image/vnd.dwg", "dxf", "image/vnd.dxf",
+        "docm", "application/vnd.ms-word.document.macroenabled.12", "dotx", "application/vnd.openxmlformats-officedocument.wordprocessingml.template",
+        "xlsm", "application/vnd.ms-excel.sheet.macroenabled.12", "xlsb", "application/vnd.ms-excel.sheet.binary.macroenabled.12",
+        "ppsx", "application/vnd.openxmlformats-officedocument.presentationml.slideshow", "pps", "application/vnd.ms-powerpoint",
+        "chm", "application/vnd.ms-htmlhelp", "mobi", "application/x-mobipocket-ebook", "cbz", "application/vnd.comicbook+zip",
+        "cbr", "application/vnd.comicbook-rar", "torrent", "application/x-bittorrent", "ics", "text/calendar", "vcf", "text/x-vcard",
+        "cab", "application/vnd.ms-cab-compressed", "lzh lha", "application/x-lha", "img", "application/x-raw-disk-image",
+    };
+
+    /**
+     * packages/apps/PcFiles 0005: what "Open with" calls a program for Windows or Mac. Files knows them as programs of the Linux part, which
+     * runs them; ID is that of their entry there.
+     */
+    public static String named(String shown, String id, String label) {
+        String entry = id.substring(id.indexOf('/') + 1);
+        if (entry.startsWith("windows-")) return label + " (Windows)";
+        if (entry.startsWith("mac-")) return label + " (Mac)";
+        return shown;
     }
 
     /**

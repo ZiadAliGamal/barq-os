@@ -7,7 +7,8 @@
 #   fetch     the sources of what changes, at fixed versions, and the tools that are not packages
 #   tools     the container with GRUB, signing and disk tools; mkfs.erofs
 #   programs  the system's own programs that change (programs.sh), and the preparation screen
-#   windows   the libraries mended for Windows and Mac programs, and the test program for all systems, which the App center carries
+#   windows   the libraries mended for Windows and Mac programs, and the test program for all systems, which the App center carries,
+#             and the bridge that brings the windows of Windows programs to the desktop
 #   apps      our own: the computer's side of Barq Connect with the remote control, and the App center
 #   art       wallpapers, start screen
 #   system    system.img (remaster.py; most of the time goes here, into packing), and a key for the kernel's modules
@@ -312,6 +313,11 @@ stage_windows() {
     cat "$WORK/mended.from" "$WORK/mac-parts.from" "$WORK/speed/from" >"$app/assets/origins.txt"
     mkdir -p "$WORK/programs"
     cp "$WORK"/speed/barq-speed* "$WORK/programs/"
+    from=$(sum_of "$HERE/bridge")
+    if [[ ! -e $WORK/programs/xwayland-satellite ]] || ! is_from "$WORK/bridge.from" "$from"; then
+        "$ENGINE" run --rm -v "$HERE/bridge:/bridge:ro" -v "$WORK/programs:/out" docker.io/library/rust:1.91-bookworm /bridge/build.sh /out/xwayland-satellite
+        echo "$from" >"$WORK/bridge.from"
+    fi
 }
 
 stage_apps() {
