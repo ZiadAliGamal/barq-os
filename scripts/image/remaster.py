@@ -658,10 +658,10 @@ LONGER = {
              'invoke-static {v0, v1, v2}, Lorg/barqos/files/Previews;->maker(Ljava/util/Map;Ljava/lang/Object;Ljava/lang/String;)Ljava/lang/Object;'),
             # 0005: "Open with" says which programs are for Windows and for Mac.
             ('Lorg/lineageos/pcfiles/FileLauncher$$ExternalSyntheticLambda1;->invoke(Ljava/lang/Object;)Ljava/lang/Object;',
-             'invoke-virtual {v2, v5, p1}, Landroid/content/Context;->getString(I[Ljava/lang/Object;)Ljava/lang/String;\nmove-result-object p1',
-             'invoke-virtual {v2, v5, p1}, Landroid/content/Context;->getString(I[Ljava/lang/Object;)Ljava/lang/String;\nmove-result-object p1\n'
-             'invoke-static {p1, v0, v1}, Lorg/barqos/files/Types;->named(Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)Ljava/lang/String;\n'
-             'move-result-object p1'),
+             'invoke-virtual {p0, v5, p1}, Landroid/content/Context;->getString(I[Ljava/lang/Object;)Ljava/lang/String;\nmove-result-object p0',
+             'invoke-virtual {p0, v5, p1}, Landroid/content/Context;->getString(I[Ljava/lang/Object;)Ljava/lang/String;\nmove-result-object p0\n'
+             'invoke-static {p0, v0, v1}, Lorg/barqos/files/Types;->named(Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)Ljava/lang/String;\n'
+             'move-result-object p0'),
         ),
     },
     'PcLogin': {
