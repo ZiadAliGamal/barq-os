@@ -33,6 +33,7 @@ Windows بضغطة لكل واحد، والجهاز بينزّلها من أصح
 - **نوافذ Chrome واللي زيه بتتحرك** مع الماوس زي باقي النوافذ، حتى وهي مكبّرة أو بعرض الشاشة. اسحبها لفوق تتكبّر، ولجنب تاخد النص.
 - لو برنامج Windows أو Mac أو Ubuntu سحب الذاكرة كلها بيتقفل هو لوحده، وباقي تطبيقاتك بتفضل مفتوحة.
 - لوحة الإشعارات مع العربي بتفتح في مكانها على طول.
+- **زرار Windows في الكيبورد** بيفتح قائمة ابدأ مع كل تشغيل للجهاز. كان في حوالي مرة من كل عشرة ما بيعملش حاجة لحد ما تعيد التشغيل.
 - البرامج المعمولة بـ ‎.NET 5 لحد 10 بتشتغل من غير ما تثبّتلها حاجة. والمعمولة بـ ‎.NET Framework مش بتقول إنه ناقص، وبألوان النظام.
 - **تطبيقات بدء التشغيل**: لو برنامجين من Windows بنفس الاسم، كل واحد بقى ليه مفتاحه.
 - **العربي في برامج Windows**: الكتابة جوه الصور والتقارير والطباعة بقت متوصّلة وفي ترتيبها، بعد ما كانت حروف منفصلة ومعكوسة. والأزرار والعناوين
@@ -112,6 +113,7 @@ Everything of yours stays.
   one to the top to maximize it, or to a side for half of the screen.
 - A Windows, Mac or Ubuntu program that takes all of the memory is ended itself; the rest of your apps stay open.
 - The list of notifications opens in its place at once in languages from right to left.
+- **The Windows key** opens the start menu after every start of the computer. In about one of ten it did nothing until the next one.
 - Programs made with .NET 5 to 10 run without installing anything for them. Those made with the .NET Framework do not say that it is missing,
   and have the system's colors.
 - **Startup apps**: two Windows programs of the same name have a switch each.

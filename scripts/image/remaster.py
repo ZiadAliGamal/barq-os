@@ -333,6 +333,7 @@ STACK = 'Lcom/android/systemui/statusbar/notification/stack/ui/viewmodel'
 LANGUAGES = 'Lorg/lineageos/setupwizard/pc/backend/LanguageBackend;'
 LOCALES = 'Lcom/android/settings/localepicker/SystemLocalePickerFragment$SearchFilter;'
 BAR, BAR_DRAG = f'{LAUNCHER}/taskbar/TaskbarView;', f'{LAUNCHER}/taskbar/TaskbarView$1;'
+START_KEY = 'Lcom/android/quickstep/AllAppsActionManager;'
 ORDER, INFO = 'Lorg/barqos/launcher/TaskbarOrder;', f'{LAUNCHER}/model/data/ItemInfo;'
 CELLS = f'{LAUNCHER}/CellLayout;'
 RESIZE, EDGE = f'{LAUNCHER}/widget/resize/ResizeManager;', f'{LAUNCHER}/widget/resize/Edge;'
@@ -1001,6 +1002,17 @@ LONGER = {
              :as_it_is"""),
         ),
         'classes2.dex': (
+            # packages/apps/Launcher3 0008: the start key belongs to the taskbar that is there. While the computer starts, the system's
+            # bar connects to the launcher several times. What was left of an earlier connection could take the key after the last one
+            # had it, and then nothing opened. This is null as soon as a connection has ended.
+            (f'{START_KEY}->updateSystemAction()V',
+             f'iget-boolean v0, p0, {START_KEY}->isSetupUiVisible:Z',
+             f"""iget-object v0, p0, {START_KEY}->onSettingsChangeSafeCloseable:{LAUNCHER}/util/SafeCloseable;
+             if-eqz v0, :gone
+             iget-boolean v0, p0, {START_KEY}->isSetupUiVisible:Z"""),
+            (f'{START_KEY}->updateSystemAction()V',
+             'if-ne v0, v1, :cond_27',
+             'if-ne v0, v1, :cond_27\n:gone'),
             # frameworks/libs/systemui 0002: the day on the calendar's icon in the digits of the system.
             (f'{LAUNCHER}/icons/IconProvider;->loadCalendarDrawable(I{LAUNCHER}/icons/IconProvider$ThemeData;)Landroid/graphics/drawable/Drawable;',
              'invoke-virtual {v0, p0, p1, v1}, Landroid/content/res/Resources;->getDrawableForDensity(IILandroid/content/res/Resources$Theme;)'
