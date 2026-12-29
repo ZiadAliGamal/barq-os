@@ -75,7 +75,7 @@ public final class Types {
         String type = open.getType();
         if (open.getComponent() != null || type == null || !isProgram(type)) return;
         ResolveInfo now = context.getPackageManager().resolveActivity(open, PackageManager.MATCH_DEFAULT_ONLY);
-        if (now != null && "android".equals(now.activityInfo.packageName)) open.setPackage("org.barqos.apps");
+        if (now != null && "android".equals(now.activityInfo.packageName)) open.setClassName("org.barqos.apps", "org.barqos.apps.OpenActivity");
     }
 
     private static boolean isProgram(String type) {

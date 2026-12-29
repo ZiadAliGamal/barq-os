@@ -651,6 +651,11 @@ LONGER = {
              'invoke-virtual {p0, p1}, Landroid/app/Activity;->startActivity(Landroid/content/Intent;)V',
              'invoke-static {p0, p1}, Lorg/barqos/files/Types;->direct(Landroid/content/Context;Landroid/content/Intent;)V\n'
              'invoke-virtual {p0, p1}, Landroid/app/Activity;->startActivity(Landroid/content/Intent;)V'),
+            # 0006: programs for Windows show their own picture.
+            ('Lorg/lineageos/pcfiles/Thumbnails;->load(Lorg/lineageos/pcfiles/core/FileEntry;ILkotlin/coroutines/Continuation;)Ljava/lang/Object;',
+             'invoke-interface {v0, v1}, Ljava/util/Map;->get(Ljava/lang/Object;)Ljava/lang/Object;',
+             'iget-object v2, p1, Lorg/lineageos/pcfiles/core/FileEntry;->path:Ljava/lang/String;\n'
+             'invoke-static {v0, v1, v2}, Lorg/barqos/files/Previews;->maker(Ljava/util/Map;Ljava/lang/Object;Ljava/lang/String;)Ljava/lang/Object;'),
             # 0005: "Open with" says which programs are for Windows and for Mac.
             ('Lorg/lineageos/pcfiles/FileLauncher$$ExternalSyntheticLambda1;->invoke(Ljava/lang/Object;)Ljava/lang/Object;',
              'invoke-virtual {v2, v5, p1}, Landroid/content/Context;->getString(I[Ljava/lang/Object;)Ljava/lang/String;\nmove-result-object p1',
@@ -873,6 +878,23 @@ LONGER = {
              return-object v0
              :barq_storage
              invoke-direct {{p0, p1}}, {WAYLAND}/core/OpenWith;->normalizedParts(Ljava/lang/String;)Ljava/util/List;"""),
+            # packages/apps/PcWayland 0018: a program that starts in full screen gets it.
+            (f'{WAYLAND}/WindowActivity$setFullscreen$1;->onError(Ljava/lang/Throwable;)V',
+             f"""iget-boolean p1, p0, {WAYLAND}/WindowActivity$setFullscreen$1;->$isOn:Z
+             if-eqz p1, :cond_16""",
+             f"""move-object v0, p1
+             iget-boolean p1, p0, {WAYLAND}/WindowActivity$setFullscreen$1;->$isOn:Z
+             if-eqz p1, :cond_16
+             iget-object p1, p0, {WAYLAND}/WindowActivity$setFullscreen$1;->this$0:{WAYLAND}/WindowActivity;
+             invoke-static {{p1, p0, v0}}, Lorg/barqos/wayland/Full;->again({WAYLAND}/WindowActivity;Landroid/os/OutcomeReceiver;Ljava/lang/Throwable;)Z
+             move-result p1
+             if-eqz p1, :barq_over
+             return-void
+             :barq_over"""),
+            (f'{WAYLAND}/WindowActivity;->setFullscreen(Z)V',
+             f'iput-boolean p1, p0, {WAYLAND}/WindowActivity;->isFullscreenRequested:Z',
+             f"""invoke-static {{p0}}, Lorg/barqos/wayland/Full;->done(Landroid/app/Activity;)V
+             iput-boolean p1, p0, {WAYLAND}/WindowActivity;->isFullscreenRequested:Z"""),
             # packages/apps/PcWayland 0012: a screen that has not changed.
             (f'{WAYLAND}/DisplaySync;->pushAll()V',
              f'invoke-static/range {{v10 .. v18}}, {WAYLAND}/NativeCompositor;->nativeSetDisplay(IIIFIIIII)V',
