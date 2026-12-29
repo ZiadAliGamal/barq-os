@@ -142,24 +142,7 @@ jobs:
       - name: The release
         env:
           GH_TOKEN: ${{ github.token }}
-        run: |
-          cd "$WORK/dist"
-          iso=$(ls BarqOS-*.iso)
-          update=$(ls BarqOS-*-update.tar)
-          mapfile -t changes < <(ls BarqOS-*-update-from-*.tar 2>/dev/null)
-          for file in "$iso" "$update"; do
-            if (($(stat -c %s "$file") >= 2147483648)); then
-              echo "::error::$file is larger than a file of a release may be"
-              exit 1
-            fi
-          done
-          name=${iso#BarqOS-}
-          tag=v${name%-x86_64.iso}
-          cp "$RUNNER_TEMP/sources.txt" .
-          # It becomes public when all files are there. Installed computers read updates.json of the latest one.
-          gh release create "$tag" "$iso" "$iso.sha256" "$update" "${changes[@]}" blocks.bin updates.json sources.txt changelog.md changelog.ar.md \
-            --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --latest \
-            --title "Barq OS ${tag#v}" --notes-file "$GITHUB_WORKSPACE/docs/release-notes.md"
+        run: scripts/image/publish.sh "$WORK/dist" "$RUNNER_TEMP/sources.txt" "$GITHUB_SHA"
 
       - name: The key goes
         if: always()
