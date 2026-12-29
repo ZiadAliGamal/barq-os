@@ -153,6 +153,15 @@ class Package(unittest.TestCase):
         sums = up.read_blocks(self.at / 'blocks.bin')[2]
         self.assertEqual(up.find_pieces(sums, up.read_blocks(before / 'v1.bin')[2]), [[1, up.NEW], [30, 10], [2, up.NEW], [1, 7], [1, 0], [1, 3], [1, up.NEW]])
 
+    def test_a_list_of_blocks_that_is_damaged(self):
+        path = self.at / 'damaged.bin'
+        head = up.BLOCKS_HEAD.pack(up.BLOCKS_MARK, b'202701142000', 1799900000)
+        for data, is_good in ((head + bytes(8), True), (head + bytes(16), True), (head, False), (head[:-1], False), (head + bytes(1), False), (head + bytes(9), False),
+                              (up.BLOCKS_HEAD.pack(up.BLOCKS_MARK, b'\xff\xfe2701142000', 1) + bytes(8), False), (up.BLOCKS_HEAD.pack(up.BLOCKS_MARK, b'../../etc', 1) + bytes(8), False),
+                              (bytes(len(head) + 8), False)):
+            path.write_bytes(data)
+            self.assertEqual(up.read_blocks(path) is not None, is_good, data)
+
     def test_a_system_that_was_not_built_for_a_release(self):
         (self.at / 'props').write_text(PROPS.replace('incremental=202701152140', 'incremental=eng.user'))
         with self.assertRaises(SystemExit):

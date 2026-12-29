@@ -96,14 +96,16 @@ def write_blocks(out, image, props):
 
 
 def read_blocks(path):
-    """(version, build, sums) of an older system, or None for a file that is something else."""
+    """(version, build, sums) of an older system, or None for a file that is something else, or not all of one."""
     data = path.read_bytes()
-    if len(data) < BLOCKS_HEAD.size:
+    if len(data) <= BLOCKS_HEAD.size or (len(data) - BLOCKS_HEAD.size) % SUM:
         return None
     mark, version, build = BLOCKS_HEAD.unpack_from(data)
-    if mark != BLOCKS_MARK:
+    version = version.rstrip(b'\0')
+    # The version becomes a part of a file's name.
+    if mark != BLOCKS_MARK or not re.fullmatch(rb'[0-9]{12}', version):
         return None
-    return version.rstrip(b'\0').decode(), str(build), [data[i:i + SUM] for i in range(BLOCKS_HEAD.size, len(data), SUM)]
+    return version.decode(), str(build), [data[i:i + SUM] for i in range(BLOCKS_HEAD.size, len(data), SUM)]
 
 
 def find_pieces(new, old):
@@ -193,8 +195,11 @@ def make_changes(out, system, start, key, before):
         write_blocks(blocks, system, package.props)
         new = read_blocks(blocks)[2]
         for path in sorted(before.glob('*.bin')) if before else []:
-            version, build, old = read_blocks(path) or ('', '', [])
-            if not old or int(build) >= int(package.props['ro.system.build.date.utc']) or build in (b for b, _ in made):
+            if not (known := read_blocks(path)):
+                print(f'{path.name} is damaged: no smaller update from that version', file=sys.stderr)
+                continue
+            version, build, old = known
+            if int(build) >= int(package.props['ro.system.build.date.utc']) or build in (b for b, _ in made):
                 continue
             packed = package.work / 'system.changes.zst'
             write_changes(packed, system, find_pieces(new, old))

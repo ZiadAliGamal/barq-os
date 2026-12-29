@@ -34,6 +34,7 @@ Windows بضغطة لكل واحد، والجهاز بينزّلها من أصح
 - لو برنامج Windows أو Mac أو Ubuntu سحب الذاكرة كلها بيتقفل هو لوحده، وباقي تطبيقاتك بتفضل مفتوحة.
 - لوحة الإشعارات مع العربي بتفتح في مكانها على طول.
 - البرامج المعمولة بـ ‎.NET 5 لحد 10 بتشتغل من غير ما تثبّتلها حاجة. والمعمولة بـ ‎.NET Framework مش بتقول إنه ناقص، وبألوان النظام.
+- **تطبيقات بدء التشغيل**: لو برنامجين من Windows بنفس الاسم، كل واحد بقى ليه مفتاحه.
 - **العربي في برامج Windows**: الكتابة جوه الصور والتقارير والطباعة بقت متوصّلة وفي ترتيبها، بعد ما كانت حروف منفصلة ومعكوسة. والأزرار والعناوين
   من اليمين للشمال صح. والمفكرة بتفتح ملفات النص العربي وتحفظها زي باقي النظام.
 - **ملف بيفتحه برنامج Windows**، زي صورة أو ملف Word أو دليل الاستخدام، بيفتح بتطبيق النظام بدل رسالة خطأ.
@@ -46,8 +47,9 @@ Windows بضغطة لكل واحد، والجهاز بينزّلها من أصح
 - **قارئ البصمة**: لو جهازك فيه قارئ من حوالي 260 نوع معروفين، هتلاقي **بصمة الإصبع** في **الإعدادات ← الأمان والخصوصية ← فتح قفل الجهاز**، وبتفتح بيها القفل وبتأكد بيها هويتك
   في التطبيقات. كلمة السر بتتطلب بعد كل تشغيل للجهاز، زي الموبايل. الميزة جديدة، ولسه ما اتجربتش على قارئ حقيقي.
 - **ألعاب Windows كانت بتبقى أبطأ بعد تحديث النظام**: التحديث كان بيقفل تسريع كارت الشاشة ليها من غير ما يقول. اتصلح، وبيرجع لوحده مع التحديث ده.
-- **لو تحديث برامج Windows أو Mac ما كملش**، من نقص مساحة أو قطع كهربا، اللي كان شغال بيفضل شغال.
-- **ملف فتحته من برنامج Windows بتطبيق تاني وعدّلت فيه**: التعديل بيرجع لمكان الملف الأصلي، وما بقاش يضيع.
+- **لو تحديث برامج Windows أو Mac ما كملش**، من نقص مساحة أو قطع كهربا، اللي كان شغال بيفضل شغال. ولو ملف أساسي من بتوع Windows ضاع، بيرجع لوحده.
+- **ملف فتحته من برنامج Windows بتطبيق تاني وعدّلت فيه**: التعديل بيرجع لمكان الملف الأصلي، وما بقاش يضيع. ولو البرنامج كمان
+  عدّله في نفس الوقت، بيسألك تحتفظ بأنهي نسخة، والتانية بتتحفظ في مستنداتك.
 - **إصدار أحدث من النظام الأساسي**: صوت لكل تطبيق لوحده، ونقل النافذة لسطح مكتب تاني من شريطها ومن شريط المهام، وإصلاحات للصوت والكاميرا والبلوتوث.
 
 **المميزات:**
@@ -112,6 +114,7 @@ Everything of yours stays.
 - The list of notifications opens in its place at once in languages from right to left.
 - Programs made with .NET 5 to 10 run without installing anything for them. Those made with the .NET Framework do not say that it is missing,
   and have the system's colors.
+- **Startup apps**: two Windows programs of the same name have a switch each.
 - **Arabic in Windows programs**: text in pictures, reports and on paper is joined and in its order; it came as single letters, backwards.
   Buttons and labels run from right to left. Notepad opens and saves text files as the rest of the system does.
 - **A file that a Windows program opens**, such as a picture, a Word file or a manual, opens with an app of the system. It was an error.
@@ -129,8 +132,10 @@ Everything of yours stays.
 - **Fingerprint readers**: when the computer has one of about 260 that are known, **Fingerprint** is under **Settings > Security & privacy > Device unlock**. It opens the lock screen
   and tells apps that it is you. The password is asked for after every start, as on phones. This is new, and was not tried on a real reader yet.
 - **Games for Windows were slower after an update of the system**: it turned their use of the graphics card off without a word. This update brings it back.
-- **When an update of the Windows or Mac programs does not come to its end**, for want of room or of electricity, what worked goes on working.
-- **A file that you opened from a Windows program and changed in an app** changes in its own place too. It was lost before.
+- **When an update of the Windows or Mac programs does not come to its end**, for want of room or of electricity, what worked goes on working. And a file that
+  Windows itself needs comes back when it is lost.
+- **A file that you opened from a Windows program and changed in an app** changes in its own place too. It was lost before. When the
+  program changed it as well, you are asked which one to keep, and the other one goes into your documents.
 - **A newer base system**: a volume for each app, windows that move to another desktop from their title bar and from the taskbar, and repairs for
   sound, cameras and Bluetooth.
 

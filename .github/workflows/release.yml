@@ -69,6 +69,15 @@ jobs:
           echo "WORK=$work" >> "$GITHUB_ENV"
           echo "BASE_SUM=$(sed -n 's/^PACKAGE_SHA256=//p' scripts/image/build.sh)" >> "$GITHUB_ENV"
 
+      # They take minutes, the image half an hour.
+      - name: The tests
+        run: |
+          sudo python3 -m pip -q install --break-system-packages pytest
+          python3 -m pytest -q scripts tests barq_vendor_pc_ui/tests | tee "$RUNNER_TEMP/tests.txt" || {
+            echo "::error::$(grep -E '^(FAILED|ERROR)' "$RUNNER_TEMP/tests.txt" | head -5 | tr '\n' ' ')"
+            exit 1
+          }
+
       # base.yml has kept it since build.sh names it; its makers may have deleted it already.
       - name: The base from the cache
         id: kept

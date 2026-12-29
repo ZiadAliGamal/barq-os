@@ -4,8 +4,9 @@
   scripts/image/start_test.py BarqOS-....iso [--firmware uefi|bios] [--minutes 30] [--pictures FOLDER]
 
 It chooses "debug: serial console, kernel log" in the start menu, whose log says what the system does. Good is: the menu comes, the kernel
-starts, Android says that it is through (sys.boot_completed), none of what it cannot do without ends again within the next minutes, and
-the screen shows something. Needs qemu-system-x86_64 (and OVMF for uefi); /dev/kvm makes it ten times faster.
+starts, Android says that it is through (sys.boot_completed), none of what it cannot do without ends again from that moment on, the
+desktop stays the same picture, and it answers: the start menu opens and closes, and the settings open. Needs qemu-system-x86_64 (and
+OVMF for uefi); /dev/kvm makes it ten times faster.
 """
 import argparse
 import json
@@ -31,6 +32,8 @@ MILESTONES = (
 NEEDED = rb'zygote|surfaceflinger|servicemanager|system_server|vold|keystore2|vendor\.hwcomposer[^\']*|vendor\.graphics\.allocator[^\']*'
 ENDED = re.compile(rb"Service '(" + NEEDED + rb")' \(pid \d+\)[^\n]*(exited with status|received signal)[^\n]*")
 PANIC = re.compile(rb'Kernel panic[^\n]*')
+# Which part of the screen may change while nothing happens, and which part has to when the start menu or a window opens.
+STILL, MENU, WINDOW = 0.03, 0.08, 0.15
 OVMF = [('/usr/share/OVMF/OVMF_CODE_4M.fd', '/usr/share/OVMF/OVMF_VARS_4M.fd'), ('/usr/share/OVMF/OVMF_CODE.fd', '/usr/share/OVMF/OVMF_VARS.fd')]
 
 
@@ -58,13 +61,14 @@ class Monitor:
                 return answer
 
     def key(self, *names):
+        """One after the other; several at once are given together, as ('meta_l', 'i')."""
         for name in names:
-            self.ask('send-key', keys=[{'type': 'qcode', 'data': name}])
+            self.ask('send-key', keys=[{'type': 'qcode', 'data': each} for each in ([name] if isinstance(name, str) else name)])
             time.sleep(0.2)
 
 
 def picture(monitor, folder, name):
-    """Keeps what the screen shows as a PNG, and says how many colors that has."""
+    """Keeps what the screen shows as a PNG, and returns some of its points, one color each."""
     raw = folder / f'{name}.ppm'
     monitor.ask('screendump', filename=str(raw))
     time.sleep(1)
@@ -78,7 +82,68 @@ def picture(monitor, folder, name):
         return struct.pack('>I', len(content)) + kind + content + struct.pack('>I', zlib.crc32(kind + content))
     (folder / f'{name}.png').write_bytes(b'\x89PNG\r\n\x1a\n' + part(b'IHDR', struct.pack('>2I5B', width, height, 8, 2, 0, 0, 0)) +
                                          part(b'IDAT', zlib.compress(lines, 6)) + part(b'IEND', b''))
-    return len({rows[i:i + 3] for i in range(0, len(rows), 3 * 97)})
+    # Every 97th: that goes into no usual width, so the points lie all over the picture.
+    return [rows[i:i + 3] for i in range(0, len(rows) - 2, 3 * 97)]
+
+
+def changed(one, other):
+    """Which part of the screen looks different, from 0 to 1. The clock and a blinking line are next to nothing."""
+    if len(one) != len(other):
+        return 1.0
+    return sum(any(abs(a - b) > 24 for a, b in zip(*points)) for points in zip(one, other)) / max(1, len(one))
+
+
+def until(seconds, look):
+    """Looks again and again, for so many seconds at most, until that is true."""
+    end = time.time() + seconds
+    while not (result := look()) and time.time() < end:
+        time.sleep(1)
+    return result
+
+
+def ended_after_start(log):
+    """What of that which the desktop needs ended after Android had said that it is through, up to the end of the log."""
+    through = MILESTONES[-1][0].search(log)
+    return [found[0].decode(errors='replace') for found in ENDED.finditer(log, through.end() if through else 0)]
+
+
+def answers(monitor, folder, patience):
+    """Uses the desktop as a person does. Returns what is wrong with it, or None, and how much of the screen each step changed. A step may
+    take so many seconds."""
+    parts = []
+
+    def step(name, right):
+        """Waits until the part of the screen that differs from the desktop is right."""
+        def look():
+            part = changed(desktop, picture(monitor, folder, name))
+            parts[-1:] = [f'{name} {part:.1%}']
+            return right(part)
+        parts.append('')
+        return until(patience, look)
+
+    # A start that never ends has pictures as well, but they move, and so do windows that open again and again.
+    end = time.time() + patience
+    while True:
+        desktop = picture(monitor, folder, 'desktop')
+        time.sleep(10)
+        part = changed(desktop, picture(monitor, folder, 'later'))
+        parts[:] = [f'by itself {part:.1%}']
+        if part < STILL:
+            break
+        if time.time() > end:
+            return 'the desktop does not come to rest', parts
+    if len(set(desktop)) < 50:
+        return f'the screen stays empty ({len(set(desktop))} colors)', parts
+    monitor.key('meta_l')
+    if not step('start-menu', lambda part: part >= MENU):
+        return 'the start menu does not open', parts
+    monitor.key('esc')
+    if not step('closed', lambda part: part < STILL):
+        return 'the start menu does not close', parts
+    monitor.key(('meta_l', 'i'))
+    if not step('settings', lambda part: part >= WINDOW):
+        return 'the settings do not open', parts
+    return None, parts
 
 
 def start(iso, firmware, folder, menu_seconds):
@@ -122,6 +187,7 @@ def main():
     ap.add_argument('--firmware', choices=('uefi', 'bios'), default='uefi')
     ap.add_argument('--minutes', type=float, default=30, help='how long the start may take')
     ap.add_argument('--stays', type=float, default=3, help='for how many minutes it has to stay up after that')
+    ap.add_argument('--patience', type=float, default=60, help='seconds that the start menu and the settings may take')
     ap.add_argument('--menu', type=float, default=40, help='seconds until the start menu is there for sure')
     ap.add_argument('--pictures', type=Path, default=Path('start-test'), help='where the pictures and the log go')
     a = ap.parse_args()
@@ -142,15 +208,16 @@ def main():
                 time.sleep(1)
             print(f'{a.firmware}: {meaning}, after {time.time() - began:.0f} s', flush=True)
         took = time.time() - began - a.menu
-        up_to = len(log.read_bytes())
         time.sleep(a.stays * 60)
-        colors = picture(monitor, a.pictures, 'desktop')
-        ended = [m[0].decode(errors='replace') for m in ENDED.finditer(log.read_bytes()[up_to:])]
-        if ended:
+        wrong, parts = answers(monitor, a.pictures.resolve(), a.patience)
+        parts = 'changed on the screen: ' + ', '.join(parts)
+        # Asked last, so that it also says what the start menu and the settings brought down.
+        if ended := ended_after_start(log.read_bytes()):
             stop(f'{a.firmware}: it does not stay up: ' + '; '.join(ended[:5]))
-        if colors < 50:
-            stop(f'{a.firmware}: the screen stays empty ({colors} colors)')
-        say(f'{a.firmware}: {a.iso.name} was through with its start after {took:.0f} s, stayed up for {a.stays:g} minutes, and shows {colors} colors')
+        if wrong:
+            stop(f'{a.firmware}: {wrong} ({parts})')
+        say(f'{a.firmware}: {a.iso.name} was through with its start after {took:.0f} s and stayed up for {a.stays:g} minutes. The desktop is there, '
+            f'and the start menu and the settings open ({parts})')
     finally:
         computer.kill()
 
