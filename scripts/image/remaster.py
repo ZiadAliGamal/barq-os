@@ -1473,6 +1473,10 @@ LINES = {
     'system/product/etc/sysconfig/preinstalled-packages-pc-login.xml': (('LineageOS setup wizard', 'The setup wizard'),),
     'system/product/etc/permissions/org.lineageos.android.xml': (('that this is LineageOS', 'which apps may ask for'),),
     'system/usr/idc/Vendor_3175_Product_a001.idc': (('# Found by the reporter of mateusseiboth/android_device_pc_x86_64#166.\n', ''),),
+    # Records of the screen came out broken on an AMD Raven (VCN 1.0): the coder of the platform makes them, which does not depend on the
+    # graphics card. The hardware's stays for what is too large for it, and for apps that ask for it by its name. The platform's rank is 512.
+    'system/vendor/etc/media_codecs_c2.xml': (('<MediaCodec name="c2.pc.avc.encoder" type="video/avc">',
+                                               '<MediaCodec name="c2.pc.avc.encoder" type="video/avc" rank="1024">'),),
     'system/vendor/etc/hwdb/61-pc-keyboard.hwdb': (('# LineageOS for PCs: keyboard', '# Barq OS: keyboard'),),
     'system/product/etc/pc-device-profiles/mi_a1.properties': (('Build.PRODUCT=lineage_tissot', 'Build.PRODUCT=tissot'),),
     'system/product/etc/pc-device-profiles/galaxy_s25.properties': (
