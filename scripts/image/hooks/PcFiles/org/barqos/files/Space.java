@@ -80,7 +80,8 @@ public final class Space {
             File from = new File((String) source);
             // On the same disk it only gets another place.
             if (request.kind == TransferKind.MOVE && isSameDisk(from, to)) continue;
-            sum.add(from, new File(to, from.getName()));
+            // In its own folder it gets another name, and replaces nothing.
+            sum.add(from, to.equals(from.getParentFile()) ? null : new File(to, from.getName()));
         }
         if (isFat && sum.largest > FAT_LIMIT) return tooLarge(sum.nameOfLargest, sum.largest);
         return missing(to, sum.bytes + sum.largestReplaced);
@@ -95,7 +96,7 @@ public final class Space {
             if (Files.isSymbolicLink(from.toPath())) return;
             if (from.isDirectory()) {
                 File[] inside = from.listFiles();
-                if (inside != null) for (File each : inside) add(each, new File(to, each.getName()));
+                if (inside != null) for (File each : inside) add(each, to == null ? null : new File(to, each.getName()));
                 return;
             }
             long size = from.length();
@@ -103,7 +104,7 @@ public final class Space {
                 largest = size;
                 nameOfLargest = from.getName();
             }
-            if (to.isFile()) {
+            if (to != null && to.isFile()) {
                 bytes += Math.max(0, size - to.length());
                 largestReplaced = Math.max(largestReplaced, Math.min(size, to.length()));
             } else {
