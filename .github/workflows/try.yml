@@ -1,0 +1,251 @@
+# A dry run of release.yml: another key, made for this run, and nothing is published.
+name: A build without a release
+
+on:
+  push:
+    branches: [try]
+
+permissions:
+  contents: read
+
+concurrency: try
+
+jobs:
+  iso:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 300
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - name: The sources
+        run: |
+          owner=https://github.com/$GITHUB_REPOSITORY_OWNER
+          git clone -q "https://github.com/$GITHUB_REPOSITORY" .
+          git checkout -q "$GITHUB_SHA"
+          for project in barq_device_pc_x86_64 barq_vendor_pc_ui barq_connect_android; do
+            git clone -q --depth 1 --branch try "$owner/$project" 2>/dev/null || git clone -q --depth 1 "$owner/$project"
+          done
+          # What this release is made from: the same again needs these commits (docs/release.md).
+          for project in . barq_device_pc_x86_64 barq_vendor_pc_ui barq_connect_android; do
+            echo "$(git -C "$project" remote get-url origin) $(git -C "$project" rev-parse HEAD)"
+          done | tee "$RUNNER_TEMP/sources.txt"
+
+      - name: Room and tools
+        run: |
+          sudo rm -rf /usr/share/dotnet /opt/ghc /usr/local/.ghcup /opt/hostedtoolcache/CodeQL /usr/share/swift
+          sudo apt-get -qq update
+          # What mounts the system's images: in a package of its own up to kernel 6.17, in the main one of later kernels.
+          sudo apt-get -qq install -y "linux-modules-extra-$(uname -r)" >/dev/null 2>&1 || true
+          sudo modprobe -a erofs overlay loop
+          sudo apt-get -qq install -y autoconf automake libtool pkg-config \
+            qemu-system-x86 ovmf liblz4-dev liblzma-dev libzstd-dev uuid-dev zlib1g-dev python3-pil python3-numpy python3-cryptography zstd >/dev/null
+          # GLib, which the drivers of the fingerprint readers use, wants a newer one than Ubuntu has.
+          sudo python3 -m pip -q install --break-system-packages meson==1.13.1 ninja==1.13.2 packaging
+          sdkmanager=$(ls "$ANDROID_HOME"/cmdline-tools/*/bin/sdkmanager | head -1)
+          yes | "$sdkmanager" --licenses >/dev/null || true
+          "$sdkmanager" "build-tools;37.0.0" "platforms;android-37.0" "ndk;29.0.14206865" >/dev/null
+          df -h / /mnt
+          work=/mnt/barq
+          if (($(df --output=avail / | tail -1) > $(df --output=avail /mnt | tail -1))); then work=/barq; fi
+          echo "WORK=$work" >> "$GITHUB_ENV"
+          echo "BASE_SUM=$(sed -n 's/^PACKAGE_SHA256=//p' scripts/image/build.sh)" >> "$GITHUB_ENV"
+
+      # They take minutes, the image half an hour.
+      - name: The tests
+        run: |
+          sudo python3 -m pip -q install --break-system-packages pytest
+          python3 -m pytest -q scripts tests barq_vendor_pc_ui/tests | tee "$RUNNER_TEMP/tests.txt" || {
+            echo "::error::$(grep -E '^(FAILED|ERROR)' "$RUNNER_TEMP/tests.txt" | head -5 | tr '\n' ' ')"
+            exit 1
+          }
+
+      # base.yml has kept it since build.sh names it; its makers may have deleted it already.
+      - name: The base from the cache
+        id: kept
+        uses: actions/cache/restore@v5
+        with:
+          path: ~/barq-base
+          key: base-${{ env.BASE_SUM }}
+
+      - name: The base
+        run: |
+          sudo mkdir -p "$WORK/release"
+          if compgen -G "$HOME/barq-base/*.tar" >/dev/null; then sudo mv ~/barq-base/*.tar "$WORK/release/"; fi
+          sudo scripts/image/build.sh --work "$WORK" base
+          mkdir -p ~/barq-base
+
+      - name: A copy for the cache
+        if: steps.kept.outputs.cache-hit != 'true'
+        run: cp "$WORK"/release/*.tar ~/barq-base/
+
+      - name: The base into the cache
+        if: steps.kept.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v5
+        with:
+          path: ~/barq-base
+          key: base-${{ env.BASE_SUM }}
+
+      - name: The ISO and the update
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          rm -rf ~/barq-base
+          work=$WORK
+          stamp=$(date -u +%Y%m%d%H%M)
+          build() {
+            sudo -E env "PATH=$JAVA_HOME_21_X64/bin:$PATH" JAVA_HOME="$JAVA_HOME_21_X64" BARQ_KEYS="$HOME/barq-keys" \
+              scripts/image/build.sh --work "$work" --stamp "$stamp" "$@"
+          }
+          for stage in fetch tools programs windows apps art system kernel iso; do
+            build $stage >"$RUNNER_TEMP/$stage.log" 2>&1 || {
+              echo "::error::$stage: $(tail -c 3500 "$RUNNER_TEMP/$stage.log" | sed 's/%/%25/g' | sed ':a;N;$!ba;s/\n/%0A/g')"
+              exit 1
+            }
+          done
+          # What was new in the versions before stays in the list. The first release has nothing before it.
+          sudo mkdir -p "$work/before"
+          for name in changelog.md changelog.ar.md; do
+            sudo curl -fsSL --retry 5 -o "$work/before/$name" \
+              "https://github.com/$GITHUB_REPOSITORY/releases/latest/download/$name" || true
+          done
+          # And which blocks the last versions have: their computers download only the others.
+          for tag in $(gh release list --repo "$GITHUB_REPOSITORY" --limit 4 --json tagName --jq '.[].tagName'); do
+            sudo curl -fsSL --retry 5 -o "$work/before/$tag.bin" \
+              "https://github.com/$GITHUB_REPOSITORY/releases/download/$tag/blocks.bin" || true
+          done
+          # Room for the second large file.
+          sudo rm -rf "$work/release"
+          build update
+          df -h "$work"
+
+      # Nobody gets a version that does not come up to its desktop.
+      - name: The ISO for the other computers
+        uses: actions/upload-artifact@v6
+        with:
+          name: iso
+          path: ${{ env.WORK }}/dist/BarqOS-*.iso
+          compression-level: 0
+          retention-days: 1
+
+      - name: The start of the ISO
+        run: |
+          python3 - <<'P'
+          p = 'scripts/image/start_test.py'; s = open(p).read()
+          a = "    return None, parts"
+          assert s.count(a) == 1
+          open(p, 'w').write(s.replace(a, """    monitor.key(('meta_l', 'b'))
+              time.sleep(45)
+              picture(monitor, folder, 'browser-window')
+              monitor.key('esc'); time.sleep(3)
+              monitor.key(('meta_l', 'd')); time.sleep(12)
+              picture(monitor, folder, 'browser-icon')
+              monitor.key('meta_l'); time.sleep(15)
+              picture(monitor, folder, 'browser-menu')
+          """.replace('\n              ', '\n    ').replace('\n          ', '\n') + a))
+          P
+          python3 -m py_compile scripts/image/start_test.py
+          for firmware in uefi bios; do
+            sudo -E scripts/image/start_test.py "$WORK"/dist/BarqOS-*.iso --firmware "$firmware" --pictures "$RUNNER_TEMP/start/$firmware"
+          done
+
+      - name: As a person uses it
+        if: always()
+        run: |
+          base64 -d > /tmp/e2e.py <<'P'
+          IiIiVGhlIG5ld2VzdCBwYXJ0cyBhcyBhIHBlcnNvbiB1c2VzIHRoZW0sIGluIGEgdmlydHVhbCBjb21wdXRlciB3aXRoIGludGVybmV0OiB0aGUgcGFsZSBpY29uLCB0aGUgYnJvd3NlciB3aXRoIFVidW50dSwg
+          YW5kIHRoZSBmaWxlcyBvZiB0aGUgc3lzdGVtcy4iIiIKaW1wb3J0IHJlLCBzdWJwcm9jZXNzLCBzeXMsIHRpbWUKZnJvbSBwYXRobGliIGltcG9ydCBQYXRoCnN5cy5wYXRoLmluc2VydCgwLCAnc2NyaXB0cy9p
+          bWFnZScpCmltcG9ydCBzdGFydF90ZXN0IGFzIHQKaXNvLCBmb2xkZXIgPSBQYXRoKHN5cy5hcmd2WzFdKSwgUGF0aChzeXMuYXJndlsyXSkucmVzb2x2ZSgpCmZvbGRlci5ta2RpcihwYXJlbnRzPVRydWUsIGV4
+          aXN0X29rPVRydWUpCk0gPSBQYXRoKCcvdG1wL21lZGlhJyk7IE0ubWtkaXIoZXhpc3Rfb2s9VHJ1ZSkKZGVmIHJ1bihjKTogcHJpbnQoc3VicHJvY2Vzcy5ydW4oYywgc2hlbGw9VHJ1ZSwgY2FwdHVyZV9vdXRw
+          dXQ9VHJ1ZSwgdGV4dD1UcnVlLCBjd2Q9TSkuc3RkZXJyWy0zMDA6XSkKc3JjID0gJy1mIGxhdmZpIC1pIHRlc3RzcmMyPXNpemU9MTkyMHgxMDgwOnJhdGU9MzA6ZHVyYXRpb249NCcKcnVuKGYnZmZtcGVnIC15
+          IC1sb2dsZXZlbCBlcnJvciB7c3JjfSAtYzp2IGxpYngyNjQgLXBpeF9mbXQgeXV2NDIwcCBhLWgyNjQubXA0JykKcnVuKGYnZmZtcGVnIC15IC1sb2dsZXZlbCBlcnJvciB7c3JjfSAtYzp2IGxpYngyNjUgLXRh
+          Zzp2IGh2YzEgLXBpeF9mbXQgeXV2NDIwcCBiLWhldmMubXA0JykKcnVuKGYnZmZtcGVnIC15IC1sb2dsZXZlbCBlcnJvciB7c3JjfSAtYzp2IGxpYngyNjUgLXRhZzp2IGh2YzEgLXBpeF9mbXQgeXV2NDIwcDEw
+          bGUgYy1oZXZjMTAubXA0JykKcnVuKGYnZmZtcGVnIC15IC1sb2dsZXZlbCBlcnJvciB7c3JjfSAtYzp2IGxpYnZweC12cDkgLWI6diAyTSAtY3B1LXVzZWQgOCAtZGVhZGxpbmUgcmVhbHRpbWUgZC12cDkud2Vi
+          bScpCnJ1bihmJ2ZmbXBlZyAteSAtbG9nbGV2ZWwgZXJyb3Ige3NyY30gLWZyYW1lczp2IDEgZS1waG90by5qcGcnKQpydW4oZidmZm1wZWcgLXkgLWxvZ2xldmVsIGVycm9yIHtzcmN9IC1mcmFtZXM6diAxIGYt
+          cGhvdG8ucG5nJykKcnVuKGYnZmZtcGVnIC15IC1sb2dsZXZlbCBlcnJvciB7c3JjfSAtZnJhbWVzOnYgMSBnLXBob3RvLndlYnAnKQpydW4oJ2hlaWYtZW5jIC1xIDgwIGUtcGhvdG8uanBnIC1vIGgtcGhvdG8u
+          aGVpYzsgaGVpZi1lbmMgLUEgLXEgNjAgZS1waG90by5qcGcgLW8gaS1waG90by5hdmlmJykKcnVuKGYnZmZtcGVnIC15IC1sb2dsZXZlbCBlcnJvciAtZiBsYXZmaSAtaSB0ZXN0c3JjMj1zaXplPTEwODB4MTky
+          MDpyYXRlPTMwOmR1cmF0aW9uPTMgLWM6diBsaWJ4MjY0IC1waXhfZm10IHl1djQyMHAgai1wb3J0cmFpdC5tcDQnKQpydW4oJ2hlYWQgLWMgMTUwMDAwMDAwIC9kZXYvdXJhbmRvbSA+IHotYmlnLmJpbjsgKGNk
+          IC90bXAvbWVkaWEgJiYgemlwIC1xIC0wIGstcGFjay56aXAgei1iaWcuYmluKScpCnJ1bignZGQgaWY9L2Rldi96ZXJvIG9mPS90bXAvc21hbGwuaW1nIGJzPTFNIGNvdW50PTY0IHN0YXR1cz1ub25lOyBta2Zz
+          LnZmYXQgLW4gU01BTEwgL3RtcC9zbWFsbC5pbWcnKQpydW4oJ2RkIGlmPS9kZXYvemVybyBvZj0vdG1wL21lZGlhLmltZyBicz0xTSBjb3VudD03MDAgc3RhdHVzPW5vbmU7IG1rZnMudmZhdCAtRjMyIC1uIE1F
+          RElBIC90bXAvbWVkaWEuaW1nOyBtY29weSAtaSAvdG1wL21lZGlhLmltZyAvdG1wL21lZGlhLyogOjovJykKbGlzdGluZyA9IHN1YnByb2Nlc3MucnVuKCdscyAtbGEgL3RtcC9tZWRpYTsgbWRpciAtaSAvdG1w
+          L21lZGlhLmltZyA6Oi8gMj4mMScsIHNoZWxsPVRydWUsIGNhcHR1cmVfb3V0cHV0PVRydWUsIHRleHQ9VHJ1ZSkuc3Rkb3V0CnJlYWwgPSBzdWJwcm9jZXNzLlBvcGVuCmRlZiBiaWdnZXIoY29tbWFuZCwgKmEs
+          ICoqayk6CiAgICBpZiBjb21tYW5kWzBdID09ICdxZW11LXN5c3RlbS14ODZfNjQnOgogICAgICAgIGNvbW1hbmQgPSBbKCcxMTUwMCcgaWYgY29tbWFuZFtpIC0gMV0gPT0gJy1tJyBlbHNlIGMpLnJlcGxhY2Uo
+          J3VzZXIsaWQ9bmV0JywgJ3VzZXIsaWQ9bmV0LGhvc3Rmd2Q9dGNwOjEyNy4wLjAuMTo2NTU1LTo1NTU1JykgZm9yIGksIGMgaW4gZW51bWVyYXRlKGNvbW1hbmQpXSArIFsnLWRldmljZScsICdxZW11LXhoY2ks
+          aWQ9eHgnXQogICAgcmV0dXJuIHJlYWwoY29tbWFuZCwgKmEsICoqaykKdC5zdWJwcm9jZXNzLlBvcGVuID0gYmlnZ2VyCmtleXMgPSB0Lk1vbml0b3Iua2V5CmRlZiBrZXkoc2VsZiwgKm5hbWVzKToKICAgIGtl
+          eXMoc2VsZiwgKigoJ3VwJywgJ3JldCcpIGlmIG5hbWVzID09ICgndXAnLCAndXAnLCAncmV0JykgZWxzZSBuYW1lcykpCnQuTW9uaXRvci5rZXkgPSBrZXkKYmVnYW4gPSB0aW1lLnRpbWUoKQpkZWYgc2F5KHgp
+          OiBwcmludChmJzo6bm90aWNlOjp7dGltZS50aW1lKCkgLSBiZWdhbjouMGZ9IHM6IHt4fScsIGZsdXNoPVRydWUpCmRlZiBhZGIoKndvcmRzLCBzZWNvbmRzPTYwKToKICAgIHRyeToKICAgICAgICByID0gc3Vi
+          cHJvY2Vzcy5ydW4oWydhZGInLCAnLXMnLCAnMTI3LjAuMC4xOjY1NTUnLCAqd29yZHNdLCBjYXB0dXJlX291dHB1dD1UcnVlLCB0ZXh0PVRydWUsIHRpbWVvdXQ9c2Vjb25kcykKICAgICAgICByZXR1cm4gKHIu
+          c3Rkb3V0ICsgci5zdGRlcnIpLnN0cmlwKCkKICAgIGV4Y2VwdCBzdWJwcm9jZXNzLlRpbWVvdXRFeHBpcmVkOgogICAgICAgIHJldHVybiAnJwpkZWYgc2gobGluZSwgc2Vjb25kcz02MCk6IHJldHVybiBhZGIo
+          J3NoZWxsJywgbGluZSwgc2Vjb25kcz1zZWNvbmRzKQpkZWYgc2hvdChuYW1lKToKICAgIHRyeTogdC5waWN0dXJlKG1vbml0b3IsIGZvbGRlciwgbmFtZSkKICAgIGV4Y2VwdCBFeGNlcHRpb24gYXMgZTogcHJp
+          bnQoJ25vIHBpY3R1cmUnLCBuYW1lLCBlKQpkZWYgbW91c2UoeCwgeSk6CiAgICBzaXplID0gcmUubWF0Y2gocmInUDZccysoXGQrKVxzKyhcZCspJywgcmF3X3Nob3QoKSkKICAgIHcsIGggPSBpbnQoc2l6ZVsx
+          XSksIGludChzaXplWzJdKQogICAgYXQgPSBbeyd0eXBlJzogJ2FicycsICdkYXRhJzogeydheGlzJzogJ3gnLCAndmFsdWUnOiB4ICogMzI3NjcgLy8gd319LCB7J3R5cGUnOiAnYWJzJywgJ2RhdGEnOiB7J2F4
+          aXMnOiAneScsICd2YWx1ZSc6IHkgKiAzMjc2NyAvLyBofX1dCiAgICBtb25pdG9yLmFzaygnaW5wdXQtc2VuZC1ldmVudCcsIGV2ZW50cz1hdCk7IHRpbWUuc2xlZXAoLjQpCiAgICBmb3IgZG93biBpbiAoVHJ1
+          ZSwgRmFsc2UpOgogICAgICAgIG1vbml0b3IuYXNrKCdpbnB1dC1zZW5kLWV2ZW50JywgZXZlbnRzPVt7J3R5cGUnOiAnYnRuJywgJ2RhdGEnOiB7J2Rvd24nOiBkb3duLCAnYnV0dG9uJzogJ2xlZnQnfX1dKTsg
+          dGltZS5zbGVlcCguMTUpCmRlZiByYXdfc2hvdCgpOgogICAgcmF3ID0gZm9sZGVyIC8gJ25vdy5wcG0nCiAgICBtb25pdG9yLmFzaygnc2NyZWVuZHVtcCcsIGZpbGVuYW1lPXN0cihyYXcpKTsgdGltZS5zbGVl
+          cCgxKQogICAgcmV0dXJuIHJhdy5yZWFkX2J5dGVzKCkKZGVmIHdvcmRzKCk6CiAgICByYXdfc2hvdCgpCiAgICBzdWJwcm9jZXNzLnJ1bihbJ2NvbnZlcnQnLCBzdHIoZm9sZGVyIC8gJ25vdy5wcG0nKSwgJy1y
+          ZXNpemUnLCAnMjAwJScsIHN0cihmb2xkZXIgLyAnbm93LnBuZycpXSkKICAgIHRhYmxlID0gc3VicHJvY2Vzcy5ydW4oWyd0ZXNzZXJhY3QnLCBzdHIoZm9sZGVyIC8gJ25vdy5wbmcnKSwgJy0nLCAnLS1wc20n
+          LCAnMTEnLCAndHN2J10sIGNhcHR1cmVfb3V0cHV0PVRydWUsIHRleHQ9VHJ1ZSkuc3Rkb3V0CiAgICBmb3VuZCA9IFtdCiAgICBmb3IgbGluZSBpbiB0YWJsZS5zcGxpdGxpbmVzKClbMTpdOgogICAgICAgIGMg
+          PSBsaW5lLnNwbGl0KCdcdCcpCiAgICAgICAgaWYgbGVuKGMpID4gMTEgYW5kIGNbMTFdLnN0cmlwKCk6CiAgICAgICAgICAgIGZvdW5kLmFwcGVuZCgoY1sxMV0uc3RyaXAoKSwgKGludChjWzZdKSArIGludChj
+          WzhdKSAvLyAyKSAvLyAyLCAoaW50KGNbN10pICsgaW50KGNbOV0pIC8vIDIpIC8vIDIpKQogICAgcmV0dXJuIGZvdW5kCmRlZiBwcmVzcyh3b3JkLCBsYXN0PVRydWUsIGJlbG93PTApOgogICAgYWxsXyA9IHdv
+          cmRzKCkKICAgIGZvdW5kID0gW3cgZm9yIHcgaW4gYWxsXyBpZiB3WzBdLnN0cmlwKCcuLD8nKSA9PSB3b3JkIGFuZCB3WzJdID4gYmVsb3ddCiAgICBwcmludCgncHJlc3MnLCB3b3JkLCBmb3VuZCwgJ3wnLCAn
+          ICcuam9pbih3WzBdIGZvciB3IGluIGFsbF8pWzo0MDBdLCBmbHVzaD1UcnVlKQogICAgaWYgbm90IGZvdW5kOiByZXR1cm4gRmFsc2UKICAgIG1vdXNlKCpmb3VuZFstMSBpZiBsYXN0IGVsc2UgMF1bMTpdKTsg
+          dGltZS5zbGVlcCgxLjUpCiAgICByZXR1cm4gVHJ1ZQpkZWYgbm9kZXMoKToKICAgIHNoKCd1aWF1dG9tYXRvciBkdW1wIC9kYXRhL2xvY2FsL3RtcC91aS54bWwnLCA0MCkKICAgIHRleHQgPSBzaCgnY2F0IC9k
+          YXRhL2xvY2FsL3RtcC91aS54bWwnKQogICAgcmV0dXJuIFsobVsxXSwgbVsyXSwgW2ludCh4KSBmb3IgeCBpbiByZS5maW5kYWxsKHInXGQrJywgbVszXSldKSBmb3IgbSBpbiByZS5maW5kaXRlcihyJ3RleHQ9
+          IihbXiJdKikiW14+XSo/Y29udGVudC1kZXNjPSIoW14iXSopIltePl0qP2JvdW5kcz0iKFteIl0qKSInLCB0ZXh0KV0KZGVmIHRhcCgqd29yZHMsIGxhc3Q9RmFsc2UpOgogICAgZm91bmQgPSBbYiBmb3IgYSwg
+          ZCwgYiBpbiBub2RlcygpIGlmIGEgaW4gd29yZHMgb3IgZCBpbiB3b3Jkc10KICAgIGlmIG5vdCBmb3VuZDogcmV0dXJuIEZhbHNlCiAgICB4MSwgeTEsIHgyLCB5MiA9IGZvdW5kWy0xIGlmIGxhc3QgZWxzZSAw
+          XQogICAgc2goZidpbnB1dCB0YXAgeyh4MSArIHgyKSAvLyAyfSB7KHkxICsgeTIpIC8vIDJ9JykKICAgIHJldHVybiBUcnVlCmNvbXB1dGVyLCBtb25pdG9yID0gdC5zdGFydChpc28sICd1ZWZpJywgZm9sZGVy
+          LCA0MCkKdHJ5OgogICAgdGltZS5zbGVlcCgxMTApCiAgICBmb3IgXyBpbiByYW5nZSg0KToKICAgICAgICBzdWJwcm9jZXNzLnJ1bignYWRiIGtpbGwtc2VydmVyOyBhZGIgY29ubmVjdCAxMjcuMC4wLjE6NjU1
+          NScsIHNoZWxsPVRydWUsIHRpbWVvdXQ9NDApCiAgICAgICAgc2goJ3RydWUnLCAxMCk7IHRpbWUuc2xlZXAoNik7IHNob3QoJzAtYWRiJykKICAgICAgICBtb3VzZSg0MTQsIDQwMCk7IG1vdXNlKDg2NywgNDYy
+          KQogICAgICAgIHRpbWUuc2xlZXAoMykKICAgICAgICBpZiAndWlkJyBpbiBzaCgnaWQnLCAxNSk6IGJyZWFrCiAgICBzYXkoJ2FkYjogJyArIHNoKCdpZCcpKQogICAgc2F5KHNoKCdkZiAtaCAvZGF0YSB8IHRh
+          aWwgLTE7IGZyZWUgLW0gfCBzZWQgLW4gMnAnKSkKICAgIHVzZXIgPSBzaCgnYW0gZ2V0LWN1cnJlbnQtdXNlcicpCiAgICBrZXlzKG1vbml0b3IsICdlc2MnKQogICAgc2F5KG1vbml0b3IuYXNrKCdibG9ja2Rl
+          di1hZGQnLCAqKnsnZHJpdmVyJzogJ3JhdycsICdub2RlLW5hbWUnOiAnbWVkaWEnLCAnZmlsZSc6IHsnZHJpdmVyJzogJ2ZpbGUnLCAnZmlsZW5hbWUnOiAnL3RtcC9tZWRpYS5pbWcnLCAnbG9ja2luZyc6ICdv
+          ZmYnfX0pKQogICAgc2F5KG1vbml0b3IuYXNrKCdkZXZpY2VfYWRkJywgZHJpdmVyPSd1c2Itc3RvcmFnZScsIGJ1cz0neHguMCcsIGRyaXZlPSdtZWRpYScsIGlkPSdtZWRpYTAnKSk7IHRpbWUuc2xlZXAoMjAp
+          CiAgICBzYXkobW9uaXRvci5hc2soJ2h1bWFuLW1vbml0b3ItY29tbWFuZCcsICoqeydjb21tYW5kLWxpbmUnOiAnaW5mbyB1c2InfSkpIGlmIEZhbHNlIGVsc2UgTm9uZQogICAgc2F5KG1vbml0b3IuYXNrKCdi
+          bG9ja2Rldi1hZGQnLCAqKnsnZHJpdmVyJzogJ3JhdycsICdub2RlLW5hbWUnOiAnc21hbGwnLCAnZmlsZSc6IHsnZHJpdmVyJzogJ2ZpbGUnLCAnZmlsZW5hbWUnOiAnL3RtcC9zbWFsbC5pbWcnLCAnbG9ja2lu
+          Zyc6ICdvZmYnfX0pKQogICAgc2F5KG1vbml0b3IuYXNrKCdkZXZpY2VfYWRkJywgZHJpdmVyPSd1c2Itc3RvcmFnZScsIGJ1cz0neHguMCcsIGRyaXZlPSdzbWFsbCcsIGlkPSdzbWFsbDAnKSk7IHRpbWUuc2xl
+          ZXAoMjApCiAgICBzYXkobGlzdGluZ1s6MTUwMF0ucmVwbGFjZSgnXG4nLCAnIH4gJykpCiAgICBzYXkoc2goJ2xzIC9zdG9yYWdlOyBjYXQgL3Byb2MvbW91bnRzIHwgZ3JlcCBtZWRpYV9ydzsgc20gbGlzdC12
+          b2x1bWVzIGFsbCcpKQogICAgc2goJ2xvZ2NhdCAtYycpCiAgICBwcmludChzaChmJ2FtIHN0YXJ0IC0tdXNlciB7dXNlcn0gLW4gb3JnLmxpbmVhZ2Vvcy5wY2ZpbGVzLy5NYWluQWN0aXZpdHknKSk7IHRpbWUu
+          c2xlZXAoMTIpOyBtb3VzZSgxMDM1LCAxMjYpOyB0aW1lLnNsZWVwKDQpOyBzaG90KCdnMScpCiAgICBtb25pdG9yLmFzaygnaW5wdXQtc2VuZC1ldmVudCcsIGV2ZW50cz1beyd0eXBlJzogJ2FicycsICdkYXRh
+          JzogeydheGlzJzogYSwgJ3ZhbHVlJzogdiAqIDMyNzY3IC8vIG19fSBmb3IgYSwgdiwgbSBpbiAoKCd4JywgMTAwLCAxMjgwKSwgKCd5JywgNTAwLCA4MDApKV0pCiAgICBmb3IgXyBpbiByYW5nZSgyNSk6CiAg
+          ICAgICAgZm9yIGRvd24gaW4gKFRydWUsIEZhbHNlKTogbW9uaXRvci5hc2soJ2lucHV0LXNlbmQtZXZlbnQnLCBldmVudHM9W3sndHlwZSc6ICdidG4nLCAnZGF0YSc6IHsnZG93bic6IGRvd24sICdidXR0b24n
+          OiAnd2hlZWwtZG93bid9fV0pCiAgICAgICAgdGltZS5zbGVlcCguMDUpCiAgICB0aW1lLnNsZWVwKDMpOyBzaG90KCdnMWInKQogICAgZGVmIHBsYWNlKG5hbWUsIHkpOgogICAgICAgICMgVGhlIHBsYWNlcyBv
+          ZiB0aGUgc2lkZSBiYXIgYXJlIGZvdW5kIGJ5IHRoZWlyIHdvcmRzOyB3aGVyZSB0aGV5IGFyZSBub3QgcmVhZCwgYnkgWS4KICAgICAgICBzZWVuID0gW3cgZm9yIHcgaW4gd29yZHMoKSBpZiB3WzBdID09IG5h
+          bWUgYW5kIHdbMV0gPCAyMzBdCiAgICAgICAgc2F5KGYne25hbWV9IGF0IHtzZWVufScpOyBtb3VzZSgxMDAsIHNlZW5bMF1bMl0gaWYgc2VlbiBlbHNlIHkpOyB0aW1lLnNsZWVwKDQpCiAgICBwbGFjZSgnTUVE
+          SUEnLCA2NzIpOyB0aW1lLnNsZWVwKDI1KTsgc2hvdCgnZzInKQogICAgc2F5KHNoKCdsb2djYXQgLWQgfCBncmVwIC1FICJCYXJxUHJldmlld3N8QmFycVNwYWNlfEZBVEFMIiB8IGN1dCAtYzEtMjIwIHwgdGFp
+          bCAtMTInKSkKICAgIGJpZyA9IFt3IGZvciB3IGluIHdvcmRzKCkgaWYgJ3otYmlnJyBpbiB3WzBdXQogICAgc2F5KCdiaWc6ICcgKyBzdHIoYmlnKSkKICAgIGlmIGJpZzoKICAgICAgICBtb3VzZShiaWdbMF1b
+          MV0sIGJpZ1swXVsyXSAtIDYwKTsgdGltZS5zbGVlcCgxKTsga2V5cyhtb25pdG9yLCAoJ2N0cmwnLCAnYycpKTsgdGltZS5zbGVlcCgyKTsgc2hvdCgnczEnKQogICAgICAgIHBsYWNlKCdTTUFMTCcsIDczNSk7
+          IHNob3QoJ3MyJyk7IGtleXMobW9uaXRvciwgKCdjdHJsJywgJ3YnKSk7IHRpbWUuc2xlZXAoMyk7IHNob3QoJ3MzJykKICAgICAgICBzYXkoJyAnLmpvaW4od1swXSBmb3IgdyBpbiB3b3JkcygpKVstNTAwOl0p
+          OyB0aW1lLnNsZWVwKDEyKTsgc2hvdCgnczQnKQogICAgICAgIHNheShzaCgnZGYgLWggfCBncmVwIC1pIG1lZGlhX3J3OyBscyAtbGEgL21udC9tZWRpYV9ydy8qLyAyPiYxIHwgaGVhZCAtNDAnKSkKICAgICMg
+          YW5kIHR5cGluZyBpbiBhIHByb2dyYW0gb2YgdGhlIFVidW50dSBwYXJ0CiAgICBrZXlzKG1vbml0b3IsICgnbWV0YV9sJywgJ2InKSk7IHRpbWUuc2xlZXAoMTIpOyBzaG90KCd0MScpOyBtb3VzZSg4MDMsIDQz
+          OCk7IHRpbWUuc2xlZXAoNik7IHNob3QoJ3QyJykKICAgIGZvciBpIGluIHJhbmdlKDQwKToKICAgICAgICB0aW1lLnNsZWVwKDEyKQogICAgICAgIGlmICdwY3dheWxhbmQnIGluIHNoKCdkdW1wc3lzIGFjdGl2
+          aXR5IGFjdGl2aXRpZXMgfCBncmVwIC1tMSB0b3BSZXN1bWVkJywgMjApOiBicmVhawogICAgdGltZS5zbGVlcCgyMCk7IHNob3QoJ3QzJyk7IGtleXMobW9uaXRvciwgJ3JldCcpOyB0aW1lLnNsZWVwKDEyKTsg
+          c2hvdCgndDQnKTsga2V5cyhtb25pdG9yLCAncmV0Jyk7IHRpbWUuc2xlZXAoMzApOyBzaG90KCd0NScpCiAgICBrZXlzKG1vbml0b3IsICdlc2MnKTsga2V5cyhtb25pdG9yLCAoJ2N0cmwnLCAnbCcpKTsgdGlt
+          ZS5zbGVlcCgxKQogICAgZm9yIGtleV8gaW4gJ2hlbGxvJzoga2V5cyhtb25pdG9yLCBrZXlfKQogICAga2V5cyhtb25pdG9yLCAoJ2FsdCcsICdzaGlmdCcpKTsgdGltZS5zbGVlcCgyKQogICAgZm9yIGtleV8g
+          aW4gJ3dvcmxkJzoga2V5cyhtb25pdG9yLCBrZXlfKQogICAgdGltZS5zbGVlcCgzKTsgc2hvdCgndDYnKTsgc2F5KCd0eXBlZDogJyArICcgJy5qb2luKHdbMF0gZm9yIHcgaW4gd29yZHMoKSlbOjQwMF0pCiAg
+          ICBzYXkoc2goJ2xvZ2NhdCAtZCB8IGdyZXAgLUUgIkZBVEFMfEFuZHJvaWRSdW50aW1lIiB8IGN1dCAtYzEtMjIwIHwgdGFpbCAtMTInKSkKZmluYWxseToKICAgIChmb2xkZXIgLyAnbG9nY2F0LnR4dCcpLndy
+          aXRlX3RleHQoYWRiKCdsb2djYXQnLCAnLWQnLCAnLXYnLCAndGltZScsIHNlY29uZHM9MTIwKSkKICAgIGxvZyA9IChmb2xkZXIgLyAnbG9nY2F0LnR4dCcpLnJlYWRfdGV4dCgpCiAgICBmb3IgbGluZSBpbiBb
+          bCBmb3IgbCBpbiBsb2cuc3BsaXRsaW5lcygpIGlmIHJlLnNlYXJjaChyJ0NDb2RlYzogYWxsb2NhdGV8Q3JlYXRlZCBjb21wb25lbnR8RnJhbWVEZWNvZGVyfE1ldGFkYXRhfGdyYWxsb2N8bWluaWdibXxIZWlm
+          RGVjfENvbG9yQ29udmVydGVyfFNpbXBsZUMyfEZBVEFMJywgbCldWy02MDpdOiBwcmludChsaW5lKQogICAgY29tcHV0ZXIua2lsbCgpCg==
+          P
+          sudo apt-get -qq install -y tesseract-ocr imagemagick ffmpeg libheif-examples mtools dosfstools zip >/dev/null
+          command -v adb || sudo ln -s "$ANDROID_HOME/platform-tools/adb" /usr/local/bin/adb
+          sudo -E timeout 3000 python3 /tmp/e2e.py "$WORK"/dist/BarqOS-*.iso "$RUNNER_TEMP/start/use" || true
+          sudo chmod -R a+rX "$RUNNER_TEMP/start"
+
+      - name: What its screen showed
+        if: always()
+        uses: actions/upload-artifact@v6
+        with:
+          name: start
+          path: |
+            ${{ runner.temp }}/start/*/*.png
+            ${{ runner.temp }}/start/*/*.txt
+
+      - name: The release, which only says what it would do
+        run: |
+          mkdir "$RUNNER_TEMP/pretended"
+          printf '#!/bin/bash\nfor file in "$@"; do [[ ! -f $file ]] || echo "$(basename "$file") $(stat -c %%s "$file")"; done >"$RUNNER_TEMP/said"\n' >"$RUNNER_TEMP/pretended/gh"
+          chmod +x "$RUNNER_TEMP/pretended/gh"
+          PATH=$RUNNER_TEMP/pretended:$PATH scripts/image/publish.sh "$WORK/dist" "$RUNNER_TEMP/sources.txt" "$GITHUB_SHA"
+          echo "::notice::pretended: $(tr '\n' ';' <"$RUNNER_TEMP/said")"
+
