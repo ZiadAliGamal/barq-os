@@ -32,6 +32,7 @@ Windows بضغطة لكل واحد، والجهاز بينزّلها من أصح
 - **برامج Windows بقت أخف بكتير**: Chrome كان بياخد 5 جيجا من الذاكرة أول ما يفتح، والنظام بيقفل باقي التطبيقات علشان يكفّيه. دلوقتي
   بياخد أقل من جيجا، وبيفتح أسرع. ده بيخص كل البرامج المبنية زيه، ومعاها أغلب البرامج الكبيرة.
 - **الفيديو في Chrome وباقي متصفحات Windows** بيشتغل؛ كان المتصفح بيقفل كله مع أول فيديو. والشاشة مش بتطفي وإنت بتتفرج.
+- **ملف السجلات** اللي **التشخيص** بيحفظه بقى فيه كمان اللي يخص برامج Windows وUbuntu وMac.
 - **برامج وألعاب Windows أسرع**: البرامج بقت تستنى بعضها جوه النواة نفسها، أسرع حوالي 20 مرة من الأول. ده بيفرق مع أي برنامج بيعمل كذا
   حاجة في نفس الوقت، زي المتصفحات والألعاب.
 - **متصفحات Mac والبرامج المبنية زيها** بقت ترسم بكارت الشاشة بدل المعالج، فالصورة والفيديو أنعم. وكمان الفيديو بيتكبّر على الشاشة كلها من غير ما
@@ -121,6 +122,7 @@ Everything of yours stays.
   checks all of the new system before it uses it, and keeps the old one until the new one runs.
 - **Windows programs are far lighter**: Chrome took 5 GB of memory as soon as it opened, and the system closed other apps to make room. Now
   it takes less than one, and opens faster. This goes for all programs made like it, and in part for most large ones.
+- **The logs** that **Diagnostics** saves have what the Windows, Ubuntu and Mac programs left as well.
 - **Films in Chrome and other browsers for Windows** play; the whole browser ended with the first one. And the screen stays on while you watch.
 - **Windows programs and games are faster**: they wait for each other inside the kernel now, some twenty times as fast as before. Every program
   that does several things at once gains from that, browsers and games above all.

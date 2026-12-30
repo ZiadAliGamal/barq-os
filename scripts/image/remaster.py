@@ -560,6 +560,12 @@ LONGER = {
              'const-string v2, "lineage-pc-logs-"', 'const-string v2, "barq-os-logs-"'),
             (f'Lorg/lineageos/pcdiagnostics/LogSaveService;->save()Ljava/lang/String;',
              'const-string v1, "lineage-pc-logs-"', 'const-string v1, "barq-os-logs-"'),
+            # 0004: and what the Windows, Ubuntu and Mac programs left.
+            ('Lorg/lineageos/pcdiagnostics/LogsBenchKt;->writeLogZip(Lorg/lineageos/pcdiagnostics/LogsReader;Ljava/io/OutputStream;Z'
+             'Lkotlin/jvm/functions/Function1;)V',
+             'new-instance v3, Ljava/util/zip/ZipOutputStream;',
+             'invoke-static {v2}, Lorg/barqos/diagnostics/Programs;->with(Ljava/util/List;)Ljava/util/List;\nmove-result-object v2\n'
+             'new-instance v3, Ljava/util/zip/ZipOutputStream;'),
         ),
     },
     # packages/apps/PcInstaller 0003: the folder of an install, and the partition that is made for it.
