@@ -21,7 +21,8 @@ Windows بضغطة لكل واحد، والجهاز بينزّلها من أصح
   ما بقتش تبطّل كتابة بعد التغيير لحد ما تصغّر النافذة. وCtrl+Space بقى للبرامج نفسها.
 - **صور الفيديو الخضرا في تطبيق الملفات**: لو كارت الشاشة رجّع صورة فاضية (خضرا)، الصورة بتتعمل بطريقة تانية.
 - **زرار F11 في المتصفح وبرامج Windows وUbuntu وMac**: بقى يوصل للبرنامج نفسه، فالمتصفح بيملا الشاشة كلها من غير شريط المهام، وF11 تاني بيرجّعه.
-- **تسجيل الشاشة**: الفيديو بقى يتعمل على المعالج بدل كارت الشاشة، لأنه كان بيطلع خربان على بعض كروت AMD.
+- **تسجيل الشاشة**: كان ممكن ما يبدأش لحد ما تعيد تشغيل الجهاز.
+- **اختيار الملفات في المتصفح وبرامج Ubuntu**: زرار إرفاق ملف بقى يفتح نافذة الاختيار.
 - **المتصفح بقى Google Chrome بتاع Ubuntu بدل Chromium.** بعد التثبيت أو التحديث الجهاز بينزّل Ubuntu وChrome لوحده (حوالي 500 ميجا، مرة واحدة، ومن نت
   مش محدود). أيقونته بتاخد مكان Chromium على سطح المكتب وشريط المهام، وباهتة لحد ما يجهز. ⚠️ **قبل التحديث:** Chromium بيتشال ومعاه المفضلة وكلمات السر اللي متسجّلة جواه. لو محتاجها
   صدّرها الأول من إعداداته إلى مجلد التنزيلات، وبعدها استوردها في Chrome.
@@ -118,7 +119,8 @@ Everything of yours stays.
   Ubuntu and Mac. Windows programs do not stop taking what you type after it any more, until their window was minimized. Ctrl+Space is for the programs.
 - **Green pictures of films in Files**: when the graphics card gives back an empty (green) picture, it is made in another way.
 - **F11 in the browser and in programs for Windows, Ubuntu and Mac** reaches the program: a browser fills the whole screen without the taskbar, and F11 again goes back.
-- **Screen recording**: the video is made by the processor and not by the graphics card, since it came out broken on some AMD cards.
+- **Screen recording** could fail to begin until the next start of the computer.
+- **Choosing a file in the browser and in programs for Ubuntu**: the button to attach a file opens the window for it.
 - **The browser is now Google Chrome of the Ubuntu part, not Chromium.** After the installation or the update the computer gets Ubuntu and Chrome by itself
   (about 500 MB, once, over a connection that does not cost by volume). Its icon takes Chromium's place on the desktop and in the taskbar, and is pale until it is ready. ⚠️ **Before the update:** Chromium goes, and
   with it the bookmarks and passwords kept in it. Export those you need from its settings to Downloads first, and import them in Chrome.

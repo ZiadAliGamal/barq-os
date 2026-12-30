@@ -993,6 +993,10 @@ LONGER = {
              f'iput-boolean p1, p0, {WAYLAND}/WindowActivity;->isFullscreenRequested:Z',
              f"""invoke-static {{p0}}, Lorg/barqos/wayland/Full;->done(Landroid/app/Activity;)V
              iput-boolean p1, p0, {WAYLAND}/WindowActivity;->isFullscreenRequested:Z"""),
+            # packages/apps/PcWayland 0021: choosing a file in a program. The bridge turned the programs of Ubuntu away where the system does not
+            # show whose a process is; its number is one of this user's containers by then, and only Ubuntu has the bridge's programs.
+            (f'{WAYLAND}/PeerContainers;->containerOf(II)Ljava/lang/String;',
+             'const/4 p0, 0x0\nreturn-object p0', 'const-string p0, "ubuntu"\nreturn-object p0'),
             # packages/apps/PcWayland 0019: a sign-in in the browser for Linux goes back to the app that asked for it.
             (f'{WAYLAND}/OpenRequests;->dispatch(Ljava/lang/String;)V',
              'const/16 p0, 0xc8',
@@ -1041,6 +1045,16 @@ LONGER = {
              'invoke-virtual {v2, v1}, Landroid/view/ViewPropertyAnimator;->translationX(F)Landroid/view/ViewPropertyAnimator;'),
         ),
         'classes2.dex': (
+            # frameworks/base 0020: a recording of the screen begins although the usual folder is gone.
+            ('Lcom/android/systemui/screenrecord/ScreenMediaRecorder;->save(Landroid/net/Uri;)Lcom/android/systemui/screenrecord/ScreenMediaRecorder$SavedRecording;',
+             'iget-object v4, p0, Lcom/android/systemui/screenrecord/ScreenMediaRecorder;->mContext:Landroid/content/Context;\ninvoke-virtual {v4}, Landroid/content/Context;->getCacheDir()Ljava/io/File;',
+             'iget-object v4, p0, Lcom/android/systemui/screenrecord/ScreenMediaRecorder;->mContext:Landroid/content/Context;\ninvoke-static {v4}, Lorg/barqos/systemui/Recordings;->folder(Landroid/content/Context;)Ljava/io/File;'),
+            ('Lcom/android/systemui/screenrecord/ScreenMediaRecorder;->start()V',
+             'iget-object v4, v0, Lcom/android/systemui/screenrecord/ScreenMediaRecorder;->mContext:Landroid/content/Context;\ninvoke-virtual {v4}, Landroid/content/Context;->getCacheDir()Ljava/io/File;',
+             'iget-object v4, v0, Lcom/android/systemui/screenrecord/ScreenMediaRecorder;->mContext:Landroid/content/Context;\ninvoke-static {v4}, Lorg/barqos/systemui/Recordings;->folder(Landroid/content/Context;)Ljava/io/File;'),
+            ('Lcom/android/systemui/screenrecord/ScreenMediaRecorder;->start()V',
+             'iget-object v5, v0, Lcom/android/systemui/screenrecord/ScreenMediaRecorder;->mContext:Landroid/content/Context;\ninvoke-virtual {v5}, Landroid/content/Context;->getCacheDir()Ljava/io/File;',
+             'iget-object v5, v0, Lcom/android/systemui/screenrecord/ScreenMediaRecorder;->mContext:Landroid/content/Context;\ninvoke-static {v5}, Lorg/barqos/systemui/Recordings;->folder(Landroid/content/Context;)Ljava/io/File;'),
             # frameworks/base 0016: the list of notifications opens in its panel. Its place, counted from the left of the screen, was
             # taken for one from the right in Arabic: the list was on the other side of the screen until the panel had opened.
             (f'{STACK}/SharedNotificationContainerViewModel$configurationBasedDimensions$4;->invokeSuspend(Ljava/lang/Object;)Ljava/lang/Object;',
@@ -1482,10 +1496,6 @@ LINES = {
     'system/product/etc/sysconfig/preinstalled-packages-pc-login.xml': (('LineageOS setup wizard', 'The setup wizard'),),
     'system/product/etc/permissions/org.lineageos.android.xml': (('that this is LineageOS', 'which apps may ask for'),),
     'system/usr/idc/Vendor_3175_Product_a001.idc': (('# Found by the reporter of mateusseiboth/android_device_pc_x86_64#166.\n', ''),),
-    # Records of the screen came out broken on an AMD Raven (VCN 1.0): the coder of the platform makes them, which does not depend on the
-    # graphics card. The hardware's stays for what is too large for it, and for apps that ask for it by its name. The platform's rank is 512.
-    'system/vendor/etc/media_codecs_c2.xml': (('<MediaCodec name="c2.pc.avc.encoder" type="video/avc">',
-                                               '<MediaCodec name="c2.pc.avc.encoder" type="video/avc" rank="1024">'),),
     'system/vendor/etc/hwdb/61-pc-keyboard.hwdb': (('# LineageOS for PCs: keyboard', '# Barq OS: keyboard'),),
     'system/product/etc/pc-device-profiles/mi_a1.properties': (('Build.PRODUCT=lineage_tissot', 'Build.PRODUCT=tissot'),),
     'system/product/etc/pc-device-profiles/galaxy_s25.properties': (
