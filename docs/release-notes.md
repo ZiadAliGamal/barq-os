@@ -20,6 +20,8 @@ Windows بضغطة لكل واحد، والجهاز بينزّلها من أصح
   صدّرها الأول من إعداداته إلى مجلد التنزيلات، وبعدها استوردها في Chrome.
 - **إشعار الفيلم المحمي**: لو صفحة في متصفح Windows أو Mac طلبت فيلم محمي (DRM)، بيظهر إشعار، وزرار **فتح** بيفتح نفس الصفحة في Google Chrome بتاع النظام.
   ومتصفح Mac ما بقاش يعلّق عندها.
+- **ملفات Windows وUbuntu وMac جوه تطبيق الملفات**: كل نظام متفعّل ليه مكان لوحده في الشريط الجانبي تحت **الأجهزة**، جنب ملفات أندرويد. تفتح وتنسخ وتعدّل
+  وتمسح منها عادي، وباقي التطبيقات بتشوفها كمان. أول مرة بعد التشغيل ممكن تاخد ثواني لحد ما Ubuntu يفتح.
 - **نوافذ برامج Windows**: التكبير وملء الشاشة والرجوع منه اتظبطوا، والقوائم بتظهر كاملة حتى لو أكبر من نافذتها، والزر X بيقفل، و«لا يستجيب»
   بتظهر للبرنامج اللي واقف فعلًا بس. والألعاب اللي بتبدأ بملء الشاشة أو بدقة أقل المفروض تاخد الشاشة كلها.
 - **«فتح باستخدام» فيها برامج Windows**، والملف اللي على فلاشة بيفتح من مكانه من غير نسخ. والفلاشة ليها حرف جوه برامج Windows.
@@ -107,6 +109,8 @@ Everything of yours stays.
   with it the bookmarks and passwords kept in it. Export those you need from its settings to Downloads first, and import them in Chrome.
 - **A notice for protected films**: when a page in a browser for Windows or Mac wants one (DRM), a notification comes whose **Open** opens the same page in the
   system's Google Chrome. The browser for Mac does not hang at such pages any more.
+- **The files of Windows, Ubuntu and Mac are in the Files app**: each system that is on has its own place under **Devices** in the side bar, beside Android's.
+  Open, copy, change and delete there as anywhere, and other apps see them too. The first time after a start may take seconds, until Ubuntu runs.
 - **Windows of Windows programs**: maximizing, full screen and the way back are mended, menus show whole even when they are larger than their window, X
   closes, and "not responding" is only said of a program that does not respond. Games that start in full screen or in a lower resolution should fill the screen.
 - **"Open with" has the programs for Windows**, and a file on a USB drive opens where it is, without a copy. The drive has a letter in Windows programs.

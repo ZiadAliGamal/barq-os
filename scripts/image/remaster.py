@@ -659,6 +659,18 @@ LONGER = {
              'invoke-interface {v0, v1}, Ljava/util/Map;->get(Ljava/lang/Object;)Ljava/lang/Object;',
              'iget-object v2, p1, Lorg/lineageos/pcfiles/core/FileEntry;->path:Ljava/lang/String;\n'
              'invoke-static {v0, v1, v2}, Lorg/barqos/files/Previews;->maker(Ljava/util/Map;Ljava/lang/Object;Ljava/lang/String;)Ljava/lang/Object;'),
+            # 0007: the files of Windows, Ubuntu and Mac among the devices.
+            ('Lorg/lineageos/pcfiles/shares/ShareManager;-><init>(Landroid/app/Application;Lkotlin/jvm/functions/Function0;)V',
+             'invoke-virtual {v0, v3, v4}, Landroid/content/Context;->getSharedPreferences(Ljava/lang/String;I)Landroid/content/SharedPreferences;',
+             'invoke-static {v0, v3, v4}, Lorg/barqos/files/Systems;->shares(Landroid/content/Context;Ljava/lang/String;I)Landroid/content/SharedPreferences;'),
+            ('Lorg/lineageos/pcfiles/shares/ShareManager;->connect(Lorg/lineageos/pcfiles/core/ShareConnection;)Lorg/lineageos/pcfiles/core/ShareResult;',
+             'invoke-virtual {p1}, Ljava/lang/Object;->getClass()Ljava/lang/Class;',
+             'invoke-static {p0, p1}, Lorg/barqos/files/Systems;->ready(Lorg/lineageos/pcfiles/shares/ShareManager;Lorg/lineageos/pcfiles/core/ShareConnection;)'
+             'Lorg/lineageos/pcfiles/core/ShareConnection;\nmove-result-object p1'),
+            ('Lorg/lineageos/pcfiles/ui/SidebarKt;->Sidebar(Lorg/lineageos/pcfiles/FilesViewModel;ILandroidx/compose/runtime/GapComposer;I)V',
+             'iget-object v14, v14, Lorg/lineageos/pcfiles/core/Place;->kind:Lorg/lineageos/pcfiles/core/PlaceKind;\n'
+             'invoke-interface {v8, v14}, Ljava/util/Set;->contains(Ljava/lang/Object;)Z',
+             'invoke-static {v8, v13}, Lorg/barqos/files/Systems;->isIn(Ljava/util/Set;Ljava/lang/Object;)Z'),
             # 0005: "Open with" says which programs are for Windows and for Mac.
             ('Lorg/lineageos/pcfiles/FileLauncher$$ExternalSyntheticLambda1;->invoke(Ljava/lang/Object;)Ljava/lang/Object;',
              'invoke-virtual {p0, v5, p1}, Landroid/content/Context;->getString(I[Ljava/lang/Object;)Ljava/lang/String;\nmove-result-object p0',

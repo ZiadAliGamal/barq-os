@@ -36,6 +36,7 @@ in the same start menu.
 - **The browser** is Google Chrome for Linux, which the computer gets from Google by itself after the installation. It plays protected films;
   when a browser for Windows or Mac is asked for one, a notification opens the page here.
 - **Ubuntu programs**: from Ubuntu's own store, as `.deb` files, and as AppImages.
+- **One Files app for all of them**: the files of Windows, Ubuntu and Mac each have a place in its side bar, beside Android's.
 - **Mac programs**, as an experiment: `.dmg`, `.pkg` and `.zip` files. Many run, Google Chrome, video editors and games among them, but not all.
 
 The **App center** turns each of them on with one press. The computer gets what it needs from its makers, and one bar says how much of that
