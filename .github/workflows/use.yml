@@ -1,0 +1,46 @@
+name: As a person uses it
+on:
+  push:
+    branches: [try-use]
+permissions:
+  contents: read
+  actions: read
+concurrency: {group: try-use, cancel-in-progress: true}
+jobs:
+  use:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      matrix:
+        n: [1]
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v5
+      - name: Tools and the ISO
+        timeout-minutes: 7
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          sudo rm -rf /usr/share/dotnet /opt/ghc /usr/local/.ghcup /opt/hostedtoolcache/CodeQL /usr/share/swift
+          sudo apt-get -qq update; sudo apt-get -qq install -y qemu-system-x86 ovmf tesseract-ocr imagemagick ffmpeg libheif-examples mtools dosfstools zip >/dev/null
+          gh run download $(cat RUN) -n iso -D /tmp/iso; find /tmp/iso | head
+          command -v adb || sudo ln -s "$ANDROID_HOME/platform-tools/adb" /usr/local/bin/adb
+      - name: As a person uses it
+        run: |
+          iso=$(find /tmp/iso -name '*.iso' | head -1)
+          sudo -E timeout 4200 python3 e2e.py "$iso" /tmp/start/use || true
+          sudo chmod -R a+rX /tmp/start
+      - if: always()
+        run: |
+          echo "::notice::crashes $(cat /tmp/start/use/crash.txt | grep -c am_crash) in $(wc -l < /tmp/start/use/crash.txt) lines; $(grep 'am_crash\|BarqPreviews.*:.*\(good\|none\|green\|picture\)' /tmp/start/use/crash.txt | cut -c1-200 | tail -8 | tr '\n' '~')"
+      - uses: actions/upload-artifact@v6
+        if: always()
+        with:
+          name: ${{ matrix.n == 1 && 'start' || format('start{0}', matrix.n) }}
+          path: |
+            /tmp/start/use/*.png
+            /tmp/start/use/*.txt
+            /tmp/start/use/*.mp4
