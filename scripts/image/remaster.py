@@ -708,6 +708,29 @@ LONGER = {
              'iget-object v14, v14, Lorg/lineageos/pcfiles/core/Place;->kind:Lorg/lineageos/pcfiles/core/PlaceKind;\n'
              'invoke-interface {v8, v14}, Ljava/util/Set;->contains(Ljava/lang/Object;)Z',
              'invoke-static {v8, v13}, Lorg/barqos/files/Systems;->isIn(Ljava/util/Set;Ljava/lang/Object;)Z'),
+            # 0008: what does not fit is not begun, and an old file goes only when the new one is whole.
+            ('Lorg/lineageos/pcfiles/core/TransferEngine;->run(Lorg/lineageos/pcfiles/core/TransferRequest;)Lorg/lineageos/pcfiles/core/TransferResult;',
+             'iget-object v0, p1, Lorg/lineageos/pcfiles/core/TransferRequest;->sources:Ljava/util/List;',
+             """invoke-static {p1}, Lorg/barqos/files/Space;->refuse(Lorg/lineageos/pcfiles/core/TransferRequest;)Lorg/lineageos/pcfiles/core/TransferResult;
+             move-result-object v0
+             if-eqz v0, :it_fits
+             return-object v0
+             :it_fits
+             iget-object v0, p1, Lorg/lineageos/pcfiles/core/TransferRequest;->sources:Ljava/util/List;"""),
+            ('Lorg/lineageos/pcfiles/core/TransferEngine;->placeUnguarded(Lorg/lineageos/pcfiles/core/TransferKind;Ljava/io/File;Ljava/io/File;Z)'
+             'Ljava/lang/String;',
+             'invoke-interface {v3}, Ljava/io/Closeable;->close()V',
+             'invoke-static {v3, p2}, Lorg/barqos/files/Space;->finish(Ljava/io/Closeable;Ljava/io/File;)V'),
+            ('Lorg/lineageos/pcfiles/core/TransferError;-><init>(Ljava/lang/String;Lorg/lineageos/pcfiles/core/TransferFailure;Ljava/lang/String;)V',
+             'return-void',
+             'invoke-static {p1, p3}, Lorg/barqos/files/Space;->onError(Ljava/lang/String;Ljava/lang/String;)V\nreturn-void'),
+            ('Lorg/lineageos/pcfiles/core/ZipArchives;->extract(Ljava/io/File;Ljava/io/File;Lorg/lineageos/pcfiles/core/CancelToken;'
+             'Lorg/lineageos/pcfiles/FileOperations$$ExternalSyntheticLambda10;)Ljava/io/File;',
+             'move-object/from16 v0, p1',
+             'invoke-static/range {p0 .. p1}, Lorg/barqos/files/Space;->beforeUnpacking(Ljava/io/File;Ljava/io/File;)V\nmove-object/from16 v0, p1'),
+            ('Lorg/lineageos/pcfiles/FileOperations$$ExternalSyntheticLambda8;->invoke(Ljava/lang/Object;)Ljava/lang/Object;',
+             'invoke-static {v12, v10}, Lkotlin/io/ByteStreamsKt;->copyTo$default(Ljava/io/InputStream;Ljava/io/OutputStream;)V',
+             'invoke-static {v12, v10}, Lorg/barqos/files/Space;->copy(Ljava/io/InputStream;Ljava/io/OutputStream;)J'),
             # 0005: "Open with" says which programs are for Windows and for Mac.
             ('Lorg/lineageos/pcfiles/FileLauncher$$ExternalSyntheticLambda1;->invoke(Ljava/lang/Object;)Ljava/lang/Object;',
              'invoke-virtual {p0, v5, p1}, Landroid/content/Context;->getString(I[Ljava/lang/Object;)Ljava/lang/String;\nmove-result-object p0',
@@ -833,6 +856,20 @@ LONGER = {
              return v0
              :barq_key
              invoke-static {{p1}}, Lorg/barqos/wayland/Keys;->isForSystem(Landroid/view/KeyEvent;)Z"""),
+            # packages/apps/PcWayland 0020: the language changes while a program is in front. Ctrl+Space is for the programs.
+            (f'{WAYLAND}/WindowActivity;->sendKey(Landroid/view/KeyEvent;Z)Z',
+             f'iget p0, p0, {WAYLAND}/WindowActivity;->window:I',
+             f"""iget v2, p0, {WAYLAND}/WindowActivity;->window:I
+             invoke-static {{p0, v2, p1, p2}}, Lorg/barqos/wayland/Typing;->before({WAYLAND}/WindowActivity;ILandroid/view/KeyEvent;Z)V
+             iget p0, p0, {WAYLAND}/WindowActivity;->window:I"""),
+            (f'{WAYLAND}/WindowActivity;->isLanguageSwitch(Landroid/view/KeyEvent;)Z', 'const/16 v0, 0x3e', 'const/16 v0, -0x1'),
+            (f'{WAYLAND}/KeyboardLayouts;->sendKeymap()V',
+             f"""invoke-direct {{p0}}, {WAYLAND}/KeyboardLayouts;->physicalKeyboard()Landroid/view/InputDevice;
+             move-result-object v0""",
+             f"""invoke-direct {{p0}}, {WAYLAND}/KeyboardLayouts;->physicalKeyboard()Landroid/view/InputDevice;
+             move-result-object v0
+             invoke-static {{v0}}, Lorg/barqos/wayland/Typing;->keyboard(Landroid/view/InputDevice;)Landroid/view/InputDevice;
+             move-result-object v0"""),
             # packages/apps/PcWayland 0011: a title that changes all the time.
             (f'{WAYLAND}/WindowHub;->onWindowChanged(ILjava/lang/String;Ljava/lang/String;)V',
              f'invoke-virtual {{v0, p2}}, {WAYLAND}/WindowHub$Record;->setTitle(Ljava/lang/String;)V',

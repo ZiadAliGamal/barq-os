@@ -49,7 +49,7 @@ is really done.
   of the desktop. With English it turns back.
 - Languages with numerals of their own ask which ones you want: 123 or ١٢٣. The choice reaches every number on the screen, also in apps
   that only know the other kind, and you can change it at any time.
-- Meta+Space or left Alt+Shift switch the keyboard.
+- Meta+Space or left Alt+Shift switch the keyboard, in programs of all systems.
 
 <p>
   <img src="docs/pictures/start-menu-ar.jpg" alt="The start menu in Arabic" width="49%">

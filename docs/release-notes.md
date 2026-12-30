@@ -15,6 +15,11 @@ Windows بضغطة لكل واحد، والجهاز بينزّلها من أصح
 
 **اللي اتصلح في النسخة دي:**
 
+- **نقل ونسخ الملفات**: لو المساحة مش مكفّية، تطبيق الملفات بيقولك قبل ما يبدأ محتاج كام والمتاح كام، ومش بيكتب حاجة. وعند النقل مش بيمسح الأصل غير لما
+  النسخة الجديدة تتكتب كلها على القرص. ونفس الفحص عند فك الضغط، ولملف أكبر من 4 جيجا على فلاشة FAT32.
+- **تغيير لغة الكتابة بنفس الاختصار في كل الأنظمة**: ‏Alt+Shift (الشمال) أو Win+Space، في تطبيقات أندرويد وبرامج Windows وUbuntu وMac. وبرامج Windows
+  ما بقتش تبطّل كتابة بعد التغيير لحد ما تصغّر النافذة. وCtrl+Space بقى للبرامج نفسها.
+- **صور الفيديو الخضرا في تطبيق الملفات**: لو كارت الشاشة رجّع صورة فاضية (خضرا)، الصورة بتتعمل بطريقة تانية.
 - **المتصفح بقى Google Chrome بتاع Ubuntu بدل Chromium.** بعد التثبيت أو التحديث الجهاز بينزّل Ubuntu وChrome لوحده (حوالي 500 ميجا، مرة واحدة، ومن نت
   مش محدود). أيقونته بتاخد مكان Chromium على سطح المكتب وشريط المهام، وباهتة لحد ما يجهز. ⚠️ **قبل التحديث:** Chromium بيتشال ومعاه المفضلة وكلمات السر اللي متسجّلة جواه. لو محتاجها
   صدّرها الأول من إعداداته إلى مجلد التنزيلات، وبعدها استوردها في Chrome.
@@ -105,6 +110,11 @@ Everything of yours stays.
 
 **Mended in this version:**
 
+- **Moving and copying files**: when there is not enough room, Files says before it begins how much it needs and how much there is, and writes nothing. A
+  move takes the old file away only when the new one is on the disk whole. The same check is there for unpacking, and for files over 4 GB on a FAT32 stick.
+- **One shortcut for the language of the keyboard in all systems**: the left Alt+Shift, or Win+Space, in apps for Android and in programs for Windows,
+  Ubuntu and Mac. Windows programs do not stop taking what you type after it any more, until their window was minimized. Ctrl+Space is for the programs.
+- **Green pictures of films in Files**: when the graphics card gives back an empty (green) picture, it is made in another way.
 - **The browser is now Google Chrome of the Ubuntu part, not Chromium.** After the installation or the update the computer gets Ubuntu and Chrome by itself
   (about 500 MB, once, over a connection that does not cost by volume). Its icon takes Chromium's place on the desktop and in the taskbar, and is pale until it is ready. ⚠️ **Before the update:** Chromium goes, and
   with it the bookmarks and passwords kept in it. Export those you need from its settings to Downloads first, and import them in Chrome.

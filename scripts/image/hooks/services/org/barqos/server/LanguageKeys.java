@@ -5,7 +5,8 @@ import android.view.KeyEvent;
 
 import com.android.server.input.KeyGestureController;
 
-/** frameworks/base 0008: the left Alt and Shift, pressed and let go without another key, change to the next language of the keyboard. */
+/** frameworks/base 0008: the left Alt and Shift, pressed and let go without another key, change to the next language of the keyboard.
+ * When both are up: with one still down a program would get it up under the new layout, which never saw it down. */
 public final class LanguageKeys {
     private static final int NEXT_LANGUAGE = 23, COMPLETE = 2;
     private static final int OTHERS = KeyEvent.META_CTRL_MASK | KeyEvent.META_META_MASK | KeyEvent.META_ALT_RIGHT_ON | KeyEvent.META_FUNCTION_ON;
@@ -23,7 +24,7 @@ public final class LanguageKeys {
             if (event.getRepeatCount() == 0 || !isOurs) {
                 isPressed = isOurs && (state & KeyEvent.META_ALT_LEFT_ON) != 0 && (state & KeyEvent.META_SHIFT_ON) != 0 && (state & OTHERS) == 0;
             }
-        } else if (isPressed && isOurs) {
+        } else if (isPressed && isOurs && (state & (KeyEvent.META_ALT_MASK | KeyEvent.META_SHIFT_MASK)) == 0) {
             isPressed = false;
             if (!event.isCanceled()) {
                 keys.handleKeyGesture(event.getDeviceId(), new int[] {KeyEvent.KEYCODE_ALT_LEFT, KeyEvent.KEYCODE_SHIFT_LEFT}, 0, NEXT_LANGUAGE,
