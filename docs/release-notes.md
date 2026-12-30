@@ -24,7 +24,7 @@ Windows بضغطة لكل واحد، والجهاز بينزّلها من أصح
   وتمسح منها عادي، وباقي التطبيقات بتشوفها كمان. أول مرة بعد التشغيل ممكن تاخد ثواني لحد ما Ubuntu يفتح.
 - **نوافذ برامج Windows**: التكبير وملء الشاشة والرجوع منه اتظبطوا، والقوائم بتظهر كاملة حتى لو أكبر من نافذتها، والزر X بيقفل، و«لا يستجيب»
   بتظهر للبرنامج اللي واقف فعلًا بس. والألعاب اللي بتبدأ بملء الشاشة أو بدقة أقل المفروض تاخد الشاشة كلها.
-- **«فتح باستخدام» فيها برامج Windows**، والملف اللي على فلاشة بيفتح من مكانه من غير نسخ. والفلاشة ليها حرف جوه برامج Windows.
+- **«فتح باستخدام» فيها برامج Windows وMac**، والملف اللي على فلاشة بيفتح من مكانه من غير نسخ. والفلاشة ليها حرف جوه برامج Windows.
 - **ملفات exe بصورها** في تطبيق الملفات، ومن «فتح باستخدام» ← **الإضافة إلى قائمة ابدأ** بتضيف أي برنامج من غير تثبيت، حتى لو على فلاشة أو هارد تاني.
 - **التحديث من جوه النظام**: لما ينزل إصدار جديد بيجيلك إشعار، وبتنزّله وتثبّته من **تحديثات النظام**. ولو النت قطع بيكمّل من مكانه.
 - **التحديثات بعد كده أصغر بكتير**: من الإصدار الجاي جهازك هينزّل اللي اتغيّر بس، مش النظام كله. وبيتأكد إن النظام الجديد كله سليم قبل ما يستخدمه،
@@ -113,7 +113,7 @@ Everything of yours stays.
   Open, copy, change and delete there as anywhere, and other apps see them too. The first time after a start may take seconds, until Ubuntu runs.
 - **Windows of Windows programs**: maximizing, full screen and the way back are mended, menus show whole even when they are larger than their window, X
   closes, and "not responding" is only said of a program that does not respond. Games that start in full screen or in a lower resolution should fill the screen.
-- **"Open with" has the programs for Windows**, and a file on a USB drive opens where it is, without a copy. The drive has a letter in Windows programs.
+- **"Open with" has the programs for Windows and Mac**, and a file on a USB drive opens where it is, without a copy. The drive has a letter in Windows programs.
 - **Programs show their own picture** in Files, and **Open with > Add to the start menu** adds one that has no installer, also from a USB drive or another disk.
 - **Updates from inside the system**: a notification tells you about a new version, and **System updates** downloads and installs it. A
   download goes on where it was when the connection breaks.
