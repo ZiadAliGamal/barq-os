@@ -105,19 +105,32 @@ PROPERTIES = {
     'ro.build.tags': 'release-keys',
 }
 
-# A certified device's build fingerprint for the Google Play Services check-in. microG sends what it reads from the system
-# properties to Google's servers, which compare it against known certified builds. The computer's own fingerprint stays in
-# ro.system.build.fingerprint for updates and in ro.barq.build.fingerprint for the About screen. ro.build.fingerprint is
-# overwritten with this, so that the check-in passes without the person having to register the device.
-# A Pixel 9 Pro, Android 17, August 2026 build. Update it here if Google bans the fingerprint.
-GMS_CERTIFIED_FINGERPRINT = 'google/komodo/komodo:17/CP2A.260805.005/13578623:user/release-keys'
+# A certified device's build properties for the Google Play Services check-in. microG sends what it reads from the system
+# properties to Google's servers, which compare them against known certified builds. The computer's own fingerprint stays
+# in ro.system.build.fingerprint for updates and in ro.barq.build.fingerprint for the About screen.
+#
+# microG's CheckinClient sends Build.FINGERPRINT, Build.BRAND, Build.MODEL, Build.DEVICE, Build.PRODUCT and others.
+# If the fingerprint says "komodo" but the model says "pc_x86_64", Google rejects the device: all fields must match.
+# A Pixel 9 Pro XL (komodo), Android 17, August 2026 build. Update it here if Google bans the fingerprint.
+GMS_CERTIFIED_FINGERPRINT = 'google/komodo/komodo:17/CP2A.260805.005/15828068:user/release-keys'
 
 # Properties file imported into system/build.prop: holds the certified device's properties that microG reads at check-in.
 GMS_CERTIFICATION = 'system/etc/barq/gms_certification.prop'
 GMS_CERTIFIED_PROPS = {
+    # Build identity — must match a real certified Pixel build.
     'ro.build.fingerprint': GMS_CERTIFIED_FINGERPRINT,
-    'ro.build.description': 'komodo-user 17 CP2A.260805.005 13578623 release-keys',
+    'ro.build.description': 'komodo-user 17 CP2A.260805.005 15828068 release-keys',
+    'ro.build.display.id': 'CP2A.260805.005',
+    'ro.build.id': 'CP2A.260805.005',
     'ro.build.type': 'user',
+    'ro.build.version.incremental': '15828068',
+    'ro.build.version.security_patch': '2026-08-05',
+    # Device identity — microG sends these in the check-in request; Google rejects mismatches.
+    'ro.product.brand': 'google',
+    'ro.product.device': 'komodo',
+    'ro.product.manufacturer': 'Google',
+    'ro.product.model': 'Pixel 9 Pro XL',
+    'ro.product.name': 'komodo',
 }
 
 # ---- what is newer than the release -----------------------------------------------------------------------
@@ -1776,13 +1789,14 @@ def properties(image, stamp):
     print(f'   {count} files, {old} -> {stamp}')
 
     # The certified device's properties for the Google Play Services check-in. This file is imported by system/build.prop and
-    # overrides ro.build.fingerprint with a certified Pixel's, so that microG's GmsCore sends it to Google's servers and the
-    # device passes the certification check without the person having to register.
+    # overrides build and product properties with a certified Pixel's, so that microG's GmsCore sends them to Google's servers
+    # and the device passes the certification check. ro.system.build.fingerprint keeps the real Barq OS fingerprint for updates.
     gms_lines = ['# Barq OS: certified device properties for the Google Play Services check-in.',
-                 '# Update the fingerprint here if Google bans it. A Pixel 9 Pro, Android 17, August 2026.',
+                 '# Update these if Google bans the fingerprint. A Pixel 9 Pro XL (komodo), Android 17, August 2026.',
                  '#',
                  '# This file is imported last in system/build.prop, so it overrides the properties above.',
-                 '# ro.system.build.fingerprint is not overridden and keeps the real Barq OS fingerprint for updates.']
+                 '# ro.system.build.fingerprint is not overridden and keeps the real Barq OS fingerprint for updates.',
+                 '# ro.product properties override the top-level ones so that microG sends a consistent device identity.']
     gms_lines += [f'{key}={value}' for key, value in GMS_CERTIFIED_PROPS.items()]
     image.put(GMS_CERTIFICATION, ('\n'.join(gms_lines) + '\n').encode())
     print(f'   GMS certification: {GMS_CERTIFIED_FINGERPRINT}')
