@@ -17,7 +17,7 @@ base system's release of 27 December 2026 (20261227-2101), with our changes.
 | shim 16.1, signed by Microsoft | BSD-2-Clause | [Fedora 45's package](https://src.fedoraproject.org/rpms/shim) |
 | Mesa, Xwayland and its libraries | MIT and others | [Mesa](https://gitlab.freedesktop.org/mesa/mesa), [Xwayland](https://gitlab.freedesktop.org/xorg/xserver) |
 | iptsd, for Surface touch screens | GPL-2.0 | [iptsd](https://github.com/linux-surface/iptsd) at the commit in barq_pins.xml |
-| Chromium and WebView | BSD-3-Clause and others; chrome://credits | [Chromium](https://chromium.googlesource.com/chromium/src) |
+| WebView (Chromium) | BSD-3-Clause and others; chrome://credits | [Chromium](https://chromium.googlesource.com/chromium/src) |
 | microG | Apache-2.0 | [GmsCore](https://github.com/microg/GmsCore) |
 | F-Droid | GPL-3.0 | [fdroidclient](https://gitlab.com/fdroid/fdroidclient) |
 | BackTalk, the screen reader | Apache-2.0 | [BackTalk](https://github.com/trypsynth/backtalk) |

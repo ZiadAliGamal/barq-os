@@ -69,6 +69,9 @@ NOT_OURS_TO_SHARE = (
     # Google's DRM.
     'system/vendor/apex/com.google.android.widevine.apex',
 )
+# The browser: ours (barq_vendor_pc_ui/apps/BarqBrowser) opens Google Chrome of the Ubuntu part. The pages inside of apps have their own.
+OTHER_BROWSER = 'system/product/app/PcChromium'
+BROWSER = 'system/product/app/BarqBrowser/BarqBrowser.apk'
 LEFT_OUT_MODULES = {
     'wl',           # Broadcom's closed driver for some older Wi-Fi cards (Macs mostly): its license binds whoever hands it on
     'kheaders',     # the kernel's headers, for people who write programs for this kernel on it
@@ -895,6 +898,15 @@ LONGER = {
              f'iput-boolean p1, p0, {WAYLAND}/WindowActivity;->isFullscreenRequested:Z',
              f"""invoke-static {{p0}}, Lorg/barqos/wayland/Full;->done(Landroid/app/Activity;)V
              iput-boolean p1, p0, {WAYLAND}/WindowActivity;->isFullscreenRequested:Z"""),
+            # packages/apps/PcWayland 0019: a sign-in in the browser for Linux goes back to the app that asked for it.
+            (f'{WAYLAND}/OpenRequests;->dispatch(Ljava/lang/String;)V',
+             'const/16 p0, 0xc8',
+             """invoke-static {p1}, Lorg/barqos/wayland/Links;->open(Ljava/lang/String;)Z
+             move-result p0
+             if-eqz p0, :barq_refused
+             return-void
+             :barq_refused
+             const/16 p0, 0xc8"""),
             # packages/apps/PcWayland 0012: a screen that has not changed.
             (f'{WAYLAND}/DisplaySync;->pushAll()V',
              f'invoke-static/range {{v10 .. v18}}, {WAYLAND}/NativeCompositor;->nativeSetDisplay(IIIFIIIII)V',
@@ -1149,6 +1161,23 @@ LONGER = {
              f'{LAUNCHER}/icons/cache/CacheLookupFlag;)V',
              f'iput-object p0, p1, {LAUNCHER}/model/data/ItemInfoWithIcon;->bitmap:{LAUNCHER}/icons/BitmapInfo;',
              f':plain\niput-object p0, p1, {LAUNCHER}/model/data/ItemInfoWithIcon;->bitmap:{LAUNCHER}/icons/BitmapInfo;'),
+            # packages/apps/Launcher3 0009: Google Chrome of the Ubuntu part and the app that stands for it are one.
+            (f'{LAUNCHER}/icons/IconProvider;->getIcon(Landroid/content/pm/PackageItemInfo;Landroid/content/pm/ApplicationInfo;I)'
+             'Landroid/graphics/drawable/Drawable;',
+             '.registers 7',
+             f""".registers 7
+             iget-object v0, p0, {LAUNCHER}/icons/IconProvider;->mContext:Landroid/content/Context;
+             invoke-static {{v0, p1, p3}}, Lorg/barqos/launcher/Chrome;->icon(Landroid/content/Context;Landroid/content/pm/PackageItemInfo;I)Landroid/graphics/drawable/Drawable;
+             move-result-object v0
+             if-eqz v0, :not_chrome
+             return-object v0
+             :not_chrome"""),
+            (f'{LAUNCHER}/model/LinuxApps;->reload(Landroid/content/Context;{LAUNCHER}/icons/IconCache;{LAUNCHER}/model/AllAppsList;Landroid/os/UserHandle;)V',
+             'invoke-virtual {v4}, Landroid/content/pm/ShortcutInfo;->isEnabled()Z',
+             'invoke-static {v4}, Lorg/barqos/launcher/Chrome;->isListed(Landroid/content/pm/ShortcutInfo;)Z'),
+            (f'{LAUNCHER}/model/LinuxApps;->keyOf(Ljava/lang/String;)Ljava/lang/String;',
+             'return-object p0',
+             'invoke-static {p0}, Lorg/barqos/launcher/Chrome;->keyOf(Ljava/lang/String;)Ljava/lang/String;\nmove-result-object p0\nreturn-object p0'),
             # packages/apps/Launcher3 0002: a Linux or Windows program's window has its own icon in the taskbar from the first moment.
             ('Lcom/android/quickstep/TaskIconCache;->getBitmapInfo(Lcom/android/systemui/shared/recents/model/Task;)Lcom/android/launcher3/icons/BitmapInfo;',
              'invoke-direct {p0, v0, v3}, Lcom/android/quickstep/TaskIconCache;->getIcon(Landroid/app/ActivityManager$TaskDescription;I)'
@@ -1952,9 +1981,13 @@ def code(image, apps, tree):
     # Windows and Linux apps: ours alone, compiled like the other.
     sign(tools, apps / 'BarqApps.apk', work / 'BarqApps.apk', 'platform')
     image.put(OWN_APP, work / 'BarqApps.apk')
+    if image.remove(OTHER_BROWSER) != 1:
+        raise SystemExit('the other browser is not where it was')
+    sign(tools, apps / 'BarqBrowser.apk', work / 'BarqBrowser.apk', 'platform')
+    image.put(BROWSER, work / 'BarqBrowser.apk')
     listens = 'initial-package-stopped-states-org.barqos.apps.xml'
     image.put(f'system/product/etc/sysconfig/{listens}', UI / 'apps/BarqApps' / listens)
-    changed[OWN_APP] = 'speed', f'{OLD_LINK_FILES}/CapivaConnect.apk'
+    changed[OWN_APP] = changed[BROWSER] = 'speed', f'{OLD_LINK_FILES}/CapivaConnect.apk'
     for name in changed:
         # Made for the old file, and only read when fs-verity is turned on for it.
         for old in image.path(name).parent.rglob('*.fsv_meta'):
@@ -2117,7 +2150,7 @@ def main():
     ap.add_argument('system', type=Path)
     ap.add_argument('out', type=Path)
     ap.add_argument('--work', type=Path, required=True)
-    ap.add_argument('--apps', type=Path, required=True, help='folder with BarqConnect.apk and BarqApps.apk, unsigned')
+    ap.add_argument('--apps', type=Path, required=True, help='folder with BarqConnect.apk, BarqApps.apk and BarqBrowser.apk, unsigned')
     ap.add_argument('--arm', type=Path, required=True, help="the translator for ARM apps: the unpacked digitalis-prebuilts")
     ap.add_argument('--packages', type=Path, help='folder with fix packages for this release (.tar)')
     ap.add_argument('--programs', type=Path, required=True, help=f'folder with {", ".join(PROGRAMS)}, built from the patched sources')

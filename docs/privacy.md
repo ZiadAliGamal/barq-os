@@ -15,10 +15,12 @@ are sent. Logs stay on the computer; when you save them in **Diagnostics**, they
 | The list of apps | When F-Droid looks for updates | `f-droid.org` and its mirrors |
 | Firmware that may not be handed on | Once, only with certain chips (some Broadcom Wi-Fi and Bluetooth, some touchscreens, the camera of some MacBooks) | Public collections on `github.com`; `updates.cdn-apple.com` |
 | Is there a new version of Barq OS? | Every 3 hours on an installed computer, and when you open **System updates** | The list in our [releases](https://github.com/ZiadAliGamal/barq-os/releases/latest) on `github.com`. Nothing that tells the computer or you apart goes along with it, and nothing is downloaded before you press **Download** |
-| The browser's own data | While Chromium is used | Google's update service |
+| Ubuntu and its Google Chrome, the browser of the system | Once, by itself, on an installed computer whose connection does not cost by volume. Never again if you remove it | `images.linuxcontainers.org`, `archive.ubuntu.com`, `security.ubuntu.com`, `dl.google.com` |
+| Google Chrome's picture for the desktop | Once, when there is a connection | `www.gstatic.com` or `www.google.com` |
+| The browser's own data | While Google Chrome is used | Google, by [its rules](https://policies.google.com/privacy) |
 | Google Play | Only when you turn it on in the App center | `dl.google.com` for the download. From then on Google's services talk to Google as on every phone that has them, and [Google's rules](https://policies.google.com/privacy) apply to that |
 | ARM translator | Only when you turn it on in the App center | `dl.google.com`, `codeload.github.com` |
-| Ubuntu programs | Only when you turn them on, and when you install or update such a program | `images.linuxcontainers.org`, `archive.ubuntu.com`, `security.ubuntu.com` |
+| Ubuntu programs | When you install or update such a program | `images.linuxcontainers.org`, `archive.ubuntu.com`, `security.ubuntu.com` |
 | Windows programs | Only when you turn them on, or install a part of them in Settings | `dl.winehq.org`, `download.microsoft.com`, `download.visualstudio.microsoft.com`, `github.com`, `raw.githubusercontent.com`, `www.nuget.org`, `files.pythonhosted.org`, and Ubuntu's addresses |
 
 Mac programs, when you turn them on, come from `objectstorage.eu-frankfurt-1.oraclecloud.com`, where their makers keep them, and Ubuntu's
@@ -56,10 +58,12 @@ Websites, and apps that you install, have their own rules. **Settings > Security
 | قائمة التطبيقات | عندما يبحث F-Droid عن تحديثات | <span dir="ltr">`f-droid.org`</span> والمرايا التابعة له |
 | برامج تشغيل ثابتة لا يُسمح بتوزيعها | مرة واحدة، ومع شرائح معينة فقط (بعض شرائح Broadcom للواي فاي والبلوتوث، وبعض شاشات اللمس، وكاميرا بعض أجهزة MacBook) | مجموعات عامة على <span dir="ltr">`github.com`</span>، و<span dir="ltr">`updates.cdn-apple.com`</span> |
 | هل يوجد إصدار جديد من برق؟ | كل 3 ساعات على الكمبيوتر المثبَّت عليه، وعندما تفتح **تحديثات النظام** | القائمة الموجودة في [إصداراتنا](https://github.com/ZiadAliGamal/barq-os/releases/latest) على <span dir="ltr">`github.com`</span>. لا يُرسَل معها أي معرّف لك أو للكمبيوتر، ولا يُنزَّل شيء قبل أن تضغط **تنزيل** |
-| بيانات المتصفح نفسه | أثناء استخدام Chromium | خدمة تحديثات Google |
+| Ubuntu ومعه Google Chrome، متصفح النظام | مرة واحدة من تلقاء نفسه، على كمبيوتر مثبَّت عليه النظام وباتصال غير محدود. ولا يتكرر إذا أزلته | <span dir="ltr">`images.linuxcontainers.org`</span> و<span dir="ltr">`archive.ubuntu.com`</span> و<span dir="ltr">`security.ubuntu.com`</span> و<span dir="ltr">`dl.google.com`</span> |
+| صورة Google Chrome لسطح المكتب | مرة واحدة، عند وجود اتصال | <span dir="ltr">`www.gstatic.com`</span> أو <span dir="ltr">`www.google.com`</span> |
+| بيانات المتصفح نفسه | أثناء استخدام Google Chrome | Google، وفق [قواعدها](https://policies.google.com/privacy) |
 | Google Play | فقط عندما تفعّله من مركز التطبيقات | <span dir="ltr">`dl.google.com`</span> للتنزيل. بعد ذلك تتصل خدمات Google بخوادم Google كما في أي هاتف يحتويها، وتنطبق عليها [قواعد Google](https://policies.google.com/privacy) |
 | مترجم ARM | فقط عندما تفعّله من مركز التطبيقات | <span dir="ltr">`dl.google.com`</span> و<span dir="ltr">`codeload.github.com`</span> |
-| برامج Ubuntu | فقط عندما تفعّلها، وعند تثبيت أحد هذه البرامج أو تحديثه | <span dir="ltr">`images.linuxcontainers.org`</span> و<span dir="ltr">`archive.ubuntu.com`</span> و<span dir="ltr">`security.ubuntu.com`</span> |
+| برامج Ubuntu | عند تثبيت أحد هذه البرامج أو تحديثه | <span dir="ltr">`images.linuxcontainers.org`</span> و<span dir="ltr">`archive.ubuntu.com`</span> و<span dir="ltr">`security.ubuntu.com`</span> |
 | برامج Windows | فقط عندما تفعّلها أو تثبّت جزءًا منها من الإعدادات | <span dir="ltr">`dl.winehq.org`</span> و<span dir="ltr">`download.microsoft.com`</span> و<span dir="ltr">`download.visualstudio.microsoft.com`</span> و<span dir="ltr">`github.com`</span> و<span dir="ltr">`raw.githubusercontent.com`</span> و<span dir="ltr">`www.nuget.org`</span> و<span dir="ltr">`files.pythonhosted.org`</span> وعناوين Ubuntu |
 
 عندما تفعّل برامج Mac تُنزَّل من <span dir="ltr">`objectstorage.eu-frankfurt-1.oraclecloud.com`</span> حيث يضعها صانعوها، ومن عناوين Ubuntu.

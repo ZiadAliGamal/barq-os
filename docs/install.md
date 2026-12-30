@@ -64,7 +64,8 @@ ready.
   the number of your computer on Google's page, which the App center opens for you.
 - **ARM translator** (about 55 MB) needs a restart. Many apps and games made only for ARM processors run without it. Turn it on when one does
   not open, such as PUBG Mobile, or is an old one for 32 bits.
-- **Ubuntu programs** (about 300 MB): twelve popular ones have a button of their own, and a search finds the others. A double click on a
+- **Ubuntu programs** come by themselves after the installation, with **Google Chrome**, the browser of the system: about 500 MB, once, over a
+  connection that does not cost by volume. Until then Chrome's icon on the desktop is pale, and says how far that is. Twelve popular ones have a button of their own, and a search finds the others. A double click on a
   `.deb` file installs it.
 - **Windows programs** (about 750 MB more): a double click on an `.exe` or `.msi` file opens it. What it installs appears in the start
   menu. **Settings > Windows programs** has the version of Windows that they see, their language, text size, drives, games, sound,
@@ -99,7 +100,8 @@ under **System updates**. The computer only takes updates that are signed with t
 
 ## Not in this version
 
-- **Netflix and the like** do not play in their apps (no Widevine).
+- **Netflix and the like** do not play in their apps (no Widevine). Open their pages in the system's browser, Google Chrome of the Ubuntu part.
+  When a page in a browser for Windows or Mac wants a protected film, a notification opens it there.
 - NVIDIA's own driver; the open one is there.
 - Some fingerprint readers, such as those of ThinkPads of 2016 to 2018, HP's EliteBook G5 and G6, and Dell's Latitude: they have no open driver. When the
   computer has one that is known, **Fingerprint** is under **Settings > Security & privacy > Device unlock**.

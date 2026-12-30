@@ -33,6 +33,8 @@ in the same start menu.
 - **Google Play**, with Google's own services, is one press away and stays when the system is updated.
 - **Windows programs**: a double click on an `.exe` or `.msi` installs it, and it has the colors and shapes of the system, light and dark.
   **Settings > Windows programs** has their version of Windows, language, text size, drives, sound, games and more.
+- **The browser** is Google Chrome for Linux, which the computer gets from Google by itself after the installation. It plays protected films;
+  when a browser for Windows or Mac is asked for one, a notification opens the page here.
 - **Ubuntu programs**: from Ubuntu's own store, as `.deb` files, and as AppImages.
 - **Mac programs**, as an experiment: `.dmg`, `.pkg` and `.zip` files. Many run, Google Chrome, video editors and games among them, but not all.
 
@@ -128,7 +130,7 @@ What the drivers inside can do. It has been tried on few real computers so far, 
 - Apps made only for ARM processors run slower than others. A game may also refuse a computer because of its guard against cheating.
 - Google has not certified this system: before the first sign-in one registers the computer's number on Google's page, which the App center
   opens. Some banking apps may still refuse.
-- Netflix and the like do not play in their apps.
+- Netflix and the like do not play in their apps; their pages are for the browser.
 - Windows programs that bring drivers do not run, nor do most that look for cheating in games, and current versions of some large ones.
 - Mac programs that only draw with Metal, or that need Apple's services, do not run yet.
 - The translations other than Arabic are partly made by a machine, and in Asturian, Friulian, Scottish Gaelic and Welsh much of Android itself

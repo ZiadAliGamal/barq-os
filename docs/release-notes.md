@@ -15,11 +15,15 @@ Windows بضغطة لكل واحد، والجهاز بينزّلها من أصح
 
 **اللي اتصلح في النسخة دي:**
 
+- **المتصفح بقى Google Chrome بتاع Ubuntu بدل Chromium.** بعد التثبيت أو التحديث الجهاز بينزّل Ubuntu وChrome لوحده (حوالي 500 ميجا، مرة واحدة، ومن نت
+  مش محدود). أيقونته على سطح المكتب باهتة لحد ما يجهز. ⚠️ **قبل التحديث:** Chromium بيتشال ومعاه المفضلة وكلمات السر اللي متسجّلة جواه. لو محتاجها
+  صدّرها الأول من إعداداته إلى مجلد التنزيلات، وبعدها استوردها في Chrome.
+- **إشعار الفيلم المحمي**: لو صفحة في متصفح Windows أو Mac طلبت فيلم محمي (DRM)، بيظهر إشعار، وزرار **فتح** بيفتح نفس الصفحة في Google Chrome بتاع النظام.
+  ومتصفح Mac ما بقاش يعلّق عندها.
 - **نوافذ برامج Windows**: التكبير وملء الشاشة والرجوع منه اتظبطوا، والقوائم بتظهر كاملة حتى لو أكبر من نافذتها، والزر X بيقفل، و«لا يستجيب»
   بتظهر للبرنامج اللي واقف فعلًا بس. والألعاب اللي بتبدأ بملء الشاشة أو بدقة أقل المفروض تاخد الشاشة كلها.
 - **«فتح باستخدام» فيها برامج Windows**، والملف اللي على فلاشة بيفتح من مكانه من غير نسخ. والفلاشة ليها حرف جوه برامج Windows.
 - **ملفات exe بصورها** في تطبيق الملفات، ومن «فتح باستخدام» ← **الإضافة إلى قائمة ابدأ** بتضيف أي برنامج من غير تثبيت، حتى لو على فلاشة أو هارد تاني.
-- **المحتوى المحمي** في متصفح Google Chrome اللي بقى أول واحد في برامج Ubuntu في مركز التطبيقات. مش بيشتغل في Chrome بتاع Windows أو Mac.
 - **التحديث من جوه النظام**: لما ينزل إصدار جديد بيجيلك إشعار، وبتنزّله وتثبّته من **تحديثات النظام**. ولو النت قطع بيكمّل من مكانه.
 - **التحديثات بعد كده أصغر بكتير**: من الإصدار الجاي جهازك هينزّل اللي اتغيّر بس، مش النظام كله. وبيتأكد إن النظام الجديد كله سليم قبل ما يستخدمه،
   والقديم بيفضل موجود لحد ما الجديد يشتغل.
@@ -71,7 +75,7 @@ Windows بضغطة لكل واحد، والجهاز بينزّلها من أصح
 - تطبيق **Barq Connect** للموبايل فيه كل اللغات كمان، وبيعرض عليك التغيير للغة الكمبيوتر.
 - برامج أكبر بتشتغل: OBS Studio لويندوز، وShotcut وqBittorrent وSuperTuxKart لماك.
 
-**اللي مش موجود فيها:** Widevine (يعني Netflix مش هيشتغل من التطبيق). ومش كل برامج
+**اللي مش موجود فيها:** Widevine لتطبيقات أندرويد (يعني Netflix مش هيشتغل من التطبيق، افتح موقعه في المتصفح). ومش كل برامج
 Windows بتشتغل؛ اللي بتثبّت تعريفات، ومعظم الألعاب اللي فيها نظام منع غش، والإصدارات الحديثة من Office وAdobe مش بتشتغل.
 
 النظام [مش بيجمع أي بيانات عنك](https://github.com/ZiadAliGamal/barq-os/blob/main/docs/privacy.md).
@@ -98,11 +102,15 @@ Everything of yours stays.
 
 **Mended in this version:**
 
+- **The browser is now Google Chrome of the Ubuntu part, not Chromium.** After the installation or the update the computer gets Ubuntu and Chrome by itself
+  (about 500 MB, once, over a connection that does not cost by volume). Its icon on the desktop is pale until it is ready. ⚠️ **Before the update:** Chromium goes, and
+  with it the bookmarks and passwords kept in it. Export those you need from its settings to Downloads first, and import them in Chrome.
+- **A notice for protected films**: when a page in a browser for Windows or Mac wants one (DRM), a notification comes whose **Open** opens the same page in the
+  system's Google Chrome. The browser for Mac does not hang at such pages any more.
 - **Windows of Windows programs**: maximizing, full screen and the way back are mended, menus show whole even when they are larger than their window, X
   closes, and "not responding" is only said of a program that does not respond. Games that start in full screen or in a lower resolution should fill the screen.
 - **"Open with" has the programs for Windows**, and a file on a USB drive opens where it is, without a copy. The drive has a letter in Windows programs.
 - **Programs show their own picture** in Files, and **Open with > Add to the start menu** adds one that has no installer, also from a USB drive or another disk.
-- **Protected films** play in Google Chrome, now the first of the Ubuntu programs in the App center. They do not play in Chrome for Windows or Mac.
 - **Updates from inside the system**: a notification tells you about a new version, and **System updates** downloads and installs it. A
   download goes on where it was when the connection breaks.
 - **The updates after this one are far smaller**: from the next version on only what changed is downloaded, not the whole system. The computer
@@ -165,7 +173,7 @@ Everything of yours stays.
 - **Barq Connect** for the phone has all languages too, and offers to change to the computer's.
 - Larger programs run: OBS Studio for Windows; Shotcut, qBittorrent and SuperTuxKart for Mac.
 
-**Not in it:** Widevine (so no Netflix app). Not every Windows program runs: those with
+**Not in it:** Widevine for Android apps (so no Netflix app; open its page in the browser). Not every Windows program runs: those with
 drivers, most games with a guard against cheating, and current versions of Office and Adobe's do not.
 
 The phone app: [Barq Connect](https://github.com/ZiadAliGamal/barq_connect_android/releases/latest).
