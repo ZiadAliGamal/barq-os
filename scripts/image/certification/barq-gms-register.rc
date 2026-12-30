@@ -1,0 +1,13 @@
+# Barq OS: runs once on the first boot after a Google account sign-in to find the GSF ID and show the person how to
+# register it at google.com/android/uncertified, in case the certified fingerprint in gms_certification.prop has been
+# banned. The script writes /data/misc/barq/.gms_registered and does not run again.
+service barq-gms-register /system/bin/sh /system/etc/barq/barq-gms-register.sh
+    class late_start
+    user root
+    group root
+    oneshot
+    disabled
+    seclabel u:r:shell:s0
+
+on property:sys.boot_completed=1
+    start barq-gms-register

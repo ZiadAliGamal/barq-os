@@ -20,7 +20,7 @@ NOTES = HERE.parents[1] / 'docs/release-notes.md'
 PROPS = '''# a comment
 ro.system.build.date.utc=1800000000
 ro.system.build.version.incremental=202701152140
-ro.system.build.fingerprint=Barq/barq_x86_64/pc_x86_64:17/X/202701152140:userdebug/test-keys
+ro.system.build.fingerprint=Barq/barq_x86_64/pc_x86_64:17/X/202701152140:user/release-keys
 '''
 URL = 'https://example.org/v1-20270115-2140/update.tar'
 

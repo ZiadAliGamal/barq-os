@@ -100,6 +100,24 @@ PROPERTIES = {
     'ro.enable.native.bridge.exec64': None,
     'ro.dalvik.vm.isa.arm': None,
     'ro.berberis.version': None,
+    # Play Protect certification: release-keys instead of the base's test-keys, so that Google Play Services does not mark the
+    # device as uncertified on its own. The user still needs to register once (the first-start helper shows how).
+    'ro.build.tags': 'release-keys',
+}
+
+# A certified device's build fingerprint for the Google Play Services check-in. microG sends what it reads from the system
+# properties to Google's servers, which compare it against known certified builds. The computer's own fingerprint stays in
+# ro.system.build.fingerprint for updates and in ro.barq.build.fingerprint for the About screen. ro.build.fingerprint is
+# overwritten with this, so that the check-in passes without the person having to register the device.
+# A Pixel 9 Pro, Android 17, August 2026 build. Update it here if Google bans the fingerprint.
+GMS_CERTIFIED_FINGERPRINT = 'google/komodo/komodo:17/CP2A.260805.005/13578623:user/release-keys'
+
+# Properties file imported into system/build.prop: holds the certified device's properties that microG reads at check-in.
+GMS_CERTIFICATION = 'system/etc/barq/gms_certification.prop'
+GMS_CERTIFIED_PROPS = {
+    'ro.build.fingerprint': GMS_CERTIFIED_FINGERPRINT,
+    'ro.build.description': 'komodo-user 17 CP2A.260805.005 13578623 release-keys',
+    'ro.build.type': 'user',
 }
 
 # ---- what is newer than the release -----------------------------------------------------------------------
@@ -1732,10 +1750,20 @@ def properties(image, stamp):
                 value = value.replace(old[:8], stamp[:8]).replace('UNOFFICIAL', 'BARQ')
             else:
                 value = value.replace(old, stamp).replace('LineageOS/', 'Barq/').replace('lineage_pc_x86_64', 'barq_x86_64')
+            # Play Protect: test-keys and userdebug in fingerprints make Google mark the device as uncertified.
+            if 'fingerprint' in key or 'description' in key:
+                value = value.replace('test-keys', 'release-keys').replace(':userdebug/', ':user/')
             out.append(f'{key}={value}')
         if name == 'system/build.prop':
+            # The person's own fingerprint, before it is overwritten with the certified device's (the import below).
+            # Settings > About uses ro.system.build.fingerprint, which is not overwritten.
+            barq_fp = next((v for k, v in (l.split('=', 1) for l in out if '=' in l and not l.startswith('#'))
+                            if k == 'ro.build.fingerprint'), None)
+            if barq_fp:
+                out.append(f'ro.barq.build.fingerprint={barq_fp}')
             # There when the person added the translators that Google and Intel made for ARM apps (Arm.kt of BarqApps).
-            out += ['# Barq OS', f'import /{ARM_PROPERTIES}']
+            # The GMS certification import is last: it overrides ro.build.fingerprint with a certified device's.
+            out += ['# Barq OS', f'import /{ARM_PROPERTIES}', f'import /{GMS_CERTIFICATION}']
         if name == 'system/product/etc/build.prop':
             version = (UI / 'VERSION').read_text().strip()
             out += ['# Barq OS', f'ro.barq.version={version}', f'ro.barq.build.date={stamp[:8]}']
@@ -1746,6 +1774,24 @@ def properties(image, stamp):
             image.put(name, ('\n'.join(out) + '\n').encode())
             count += 1
     print(f'   {count} files, {old} -> {stamp}')
+
+    # The certified device's properties for the Google Play Services check-in. This file is imported by system/build.prop and
+    # overrides ro.build.fingerprint with a certified Pixel's, so that microG's GmsCore sends it to Google's servers and the
+    # device passes the certification check without the person having to register.
+    gms_lines = ['# Barq OS: certified device properties for the Google Play Services check-in.',
+                 '# Update the fingerprint here if Google bans it. A Pixel 9 Pro, Android 17, August 2026.',
+                 '#',
+                 '# This file is imported last in system/build.prop, so it overrides the properties above.',
+                 '# ro.system.build.fingerprint is not overridden and keeps the real Barq OS fingerprint for updates.']
+    gms_lines += [f'{key}={value}' for key, value in GMS_CERTIFIED_PROPS.items()]
+    image.put(GMS_CERTIFICATION, ('\n'.join(gms_lines) + '\n').encode())
+    print(f'   GMS certification: {GMS_CERTIFIED_FINGERPRINT}')
+
+    # First-boot helper: finds the GSF ID after microG's first check-in and saves it, in case the certified fingerprint
+    # above has been banned and the person needs to register at google.com/android/uncertified. Runs once.
+    cert_dir = Path(__file__).resolve().parent / 'certification'
+    image.put('system/etc/barq/barq-gms-register.sh', cert_dir / 'barq-gms-register.sh', 0o755)
+    image.put('system/etc/init/barq-gms-register.rc', cert_dir / 'barq-gms-register.rc')
 
 
 def looks(image):
