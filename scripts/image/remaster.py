@@ -462,6 +462,15 @@ LONGER = {
              invoke-virtual {{p2}}, Landroid/view/KeyEvent;->getDisplayId()I
              move-result v0
              invoke-static {{p0, p1, p2, v0}}, Lorg/barqos/server/LanguageKeys;->see({KEYS}Landroid/os/IBinder;Landroid/view/KeyEvent;I)V"""),
+            # frameworks/base 0019: F11 goes to a program first, whether its window is large or not.
+            (f'{KEYS}->isOfferedToAppFirst(Landroid/os/IBinder;Landroid/view/KeyEvent;)Z',
+             f'invoke-virtual {{p0, p1}}, {KEYS}->isFocusedWindowFreeform(Landroid/os/IBinder;)Z',
+             f"""invoke-static {{p1}}, Lorg/barqos/server/FullScreen;->isOfProgram(Landroid/os/IBinder;)Z
+             move-result v0
+             if-eqz v0, :barq_app
+             return v0
+             :barq_app
+             invoke-virtual {{p0, p1}}, {KEYS}->isFocusedWindowFreeform(Landroid/os/IBinder;)Z"""),
         ),
         'classes3.dex': (
             # frameworks/base 0018: a window that draws its own title bar goes over the edge of the screen like all others.
