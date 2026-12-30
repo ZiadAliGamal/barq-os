@@ -1149,6 +1149,11 @@ LONGER = {
              'invoke-static {p0}, Lorg/barqos/launcher/Day;->withDigits(Landroid/graphics/drawable/Drawable;)Landroid/graphics/drawable/Drawable;\n'
              'move-result-object p0'),
             OWN_SWITCH,
+            (f'{LAUNCHER}/model/LoaderTask;->loadWorkspaceImpl(Ljava/util/List;Ljava/lang/String;{LAUNCHER}/model/LoaderMemoryLogger;'
+             f'{LAUNCHER}/backuprestore/LauncherRestoreEventLogger;)V',
+             'const-string v2, "loadWorkspace: Packages with active install/update sessions: "',
+             'invoke-static {}, Lorg/barqos/launcher/Chrome;->takeOver()V\n'
+             'const-string v2, "loadWorkspace: Packages with active install/update sessions: "'),
             # The first icons of a new desktop stay.
             (f'{LAUNCHER}/model/LoaderTask;->loadWorkspaceImpl(Ljava/util/List;Ljava/lang/String;{LAUNCHER}/model/LoaderMemoryLogger;'
              f'{LAUNCHER}/backuprestore/LauncherRestoreEventLogger;)V',

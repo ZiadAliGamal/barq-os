@@ -1,10 +1,13 @@
 package org.barqos.launcher;
 
+import android.app.ActivityThread;
 import android.content.Context;
 import android.content.pm.LauncherApps;
 import android.content.pm.LauncherApps.ShortcutQuery;
 import android.content.pm.PackageItemInfo;
+import android.content.pm.PackageManager;
 import android.content.pm.ShortcutInfo;
+import android.database.sqlite.SQLiteDatabase;
 import android.graphics.drawable.Drawable;
 import android.os.Process;
 import android.util.Log;
@@ -20,7 +23,7 @@ import java.util.regex.Pattern;
  */
 public final class Chrome {
     private static final String TAG = "BarqChrome";
-    private static final String STAND_IN = "org.barqos.browser";
+    private static final String STAND_IN = "org.barqos.browser", CHROMIUM = "org.chromium.chrome";
     private static final String APP_CENTER = "org.barqos.apps", SHORTCUT = "browser";
     /** The program's place in the start menu, as the Linux part names it: that of Chrome for Linux, not of one for Windows. */
     private static final Pattern ITSELF = Pattern.compile("(^|.*[^A-Za-z0-9.-])(google-chrome|com\\.google\\.Chrome)(-stable)?(\\.desktop)?");
@@ -51,6 +54,34 @@ public final class Chrome {
     /** By this the taskbar knows that a window belongs to an icon. */
     public static String keyOf(String key) {
         return isChrome(key) ? STAND_IN : key;
+    }
+
+    /**
+     * A desktop from before had Chromium in its place: its icons there and in the taskbar are now those of the browser. Called before the
+     * launcher reads them, for it takes out the icons of apps that are gone. A Chromium that somebody installed themselves stays.
+     */
+    public static void takeOver() {
+        Context context = ActivityThread.currentApplication();
+        if (context == null || !isInstalled(context, STAND_IN) || isInstalled(context, CHROMIUM)) return;
+        for (String name : context.databaseList()) {
+            if (!name.startsWith("launcher") || !name.endsWith(".db")) continue;
+            try (SQLiteDatabase base = SQLiteDatabase.openDatabase(context.getDatabasePath(name).getPath(), null, SQLiteDatabase.OPEN_READWRITE)) {
+                base.execSQL("UPDATE favorites SET intent = substr(intent, 1, instr(intent, ?1) - 1) || ?2 || "
+                        + "substr(substr(intent, instr(intent, ?1)), instr(substr(intent, instr(intent, ?1)), ';')) WHERE itemType = 0 AND instr(intent, ?1) > 0",
+                        new Object[] {"component=" + CHROMIUM + "/", "component=" + STAND_IN + "/.PageActivity"});
+            } catch (RuntimeException e) {
+                Log.w(TAG, name, e);
+            }
+        }
+    }
+
+    private static boolean isInstalled(Context context, String app) {
+        try {
+            context.getPackageManager().getApplicationInfo(app, 0);
+            return true;
+        } catch (PackageManager.NameNotFoundException e) {
+            return false;
+        }
     }
 
     private static boolean isChrome(String program) {

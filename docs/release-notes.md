@@ -16,7 +16,7 @@ Windows بضغطة لكل واحد، والجهاز بينزّلها من أصح
 **اللي اتصلح في النسخة دي:**
 
 - **المتصفح بقى Google Chrome بتاع Ubuntu بدل Chromium.** بعد التثبيت أو التحديث الجهاز بينزّل Ubuntu وChrome لوحده (حوالي 500 ميجا، مرة واحدة، ومن نت
-  مش محدود). أيقونته على سطح المكتب باهتة لحد ما يجهز. ⚠️ **قبل التحديث:** Chromium بيتشال ومعاه المفضلة وكلمات السر اللي متسجّلة جواه. لو محتاجها
+  مش محدود). أيقونته بتاخد مكان Chromium على سطح المكتب وشريط المهام، وباهتة لحد ما يجهز. ⚠️ **قبل التحديث:** Chromium بيتشال ومعاه المفضلة وكلمات السر اللي متسجّلة جواه. لو محتاجها
   صدّرها الأول من إعداداته إلى مجلد التنزيلات، وبعدها استوردها في Chrome.
 - **إشعار الفيلم المحمي**: لو صفحة في متصفح Windows أو Mac طلبت فيلم محمي (DRM)، بيظهر إشعار، وزرار **فتح** بيفتح نفس الصفحة في Google Chrome بتاع النظام.
   ومتصفح Mac ما بقاش يعلّق عندها.
@@ -105,7 +105,7 @@ Everything of yours stays.
 **Mended in this version:**
 
 - **The browser is now Google Chrome of the Ubuntu part, not Chromium.** After the installation or the update the computer gets Ubuntu and Chrome by itself
-  (about 500 MB, once, over a connection that does not cost by volume). Its icon on the desktop is pale until it is ready. ⚠️ **Before the update:** Chromium goes, and
+  (about 500 MB, once, over a connection that does not cost by volume). Its icon takes Chromium's place on the desktop and in the taskbar, and is pale until it is ready. ⚠️ **Before the update:** Chromium goes, and
   with it the bookmarks and passwords kept in it. Export those you need from its settings to Downloads first, and import them in Chrome.
 - **A notice for protected films**: when a page in a browser for Windows or Mac wants one (DRM), a notification comes whose **Open** opens the same page in the
   system's Google Chrome. The browser for Mac does not hang at such pages any more.
