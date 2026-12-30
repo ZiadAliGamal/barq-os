@@ -19,7 +19,7 @@ import java.util.Map;
  *
  * 0009: pictures of films, and photos that are kept like a film (HEIC, AVIF), come from the system's media service, which gets them from the
  * decoder's memory. With some graphics cards it finds nothing there, and nothing is green in the colors of films. Such a picture is made
- * again on the way that the films on the screen take, and without one there is the sign of its kind, not a green field.
+ * again by a decoder that runs on the processor, and without one there is the sign of its kind, not a green field.
  */
 public final class Previews implements Function2<File, Size, Bitmap> {
     private static final String TAG = "BarqPreviews";

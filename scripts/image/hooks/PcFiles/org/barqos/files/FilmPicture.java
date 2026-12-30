@@ -1,58 +1,48 @@
 package org.barqos.files;
 
 import android.graphics.Bitmap;
-import android.graphics.SurfaceTexture;
+import android.graphics.Matrix;
+import android.graphics.Rect;
+import android.media.Image;
 import android.media.MediaCodec;
+import android.media.MediaCodecInfo;
+import android.media.MediaCodecList;
 import android.media.MediaExtractor;
 import android.media.MediaFormat;
-import android.opengl.EGL14;
-import android.opengl.EGLConfig;
-import android.opengl.EGLContext;
-import android.opengl.EGLDisplay;
-import android.opengl.EGLSurface;
-import android.opengl.GLES11Ext;
-import android.opengl.GLES20;
-import android.os.Handler;
-import android.os.HandlerThread;
 import android.util.Size;
-import android.view.Surface;
 
 import java.io.File;
 import java.io.IOException;
 import java.nio.ByteBuffer;
 import java.nio.ByteOrder;
-import java.nio.FloatBuffer;
-import java.util.concurrent.CountDownLatch;
-import java.util.concurrent.TimeUnit;
 
-/** One picture of a film, on the way that the films on the screen take: decoder, graphics card, and back from there when it has its colors. */
+/**
+ * One picture of a film without the graphics card: a decoder that runs on the processor writes it, and it is read from the same memory.
+ * It was drawn with OpenGL first, and that took the whole app down now and then: its own window is drawn with OpenGL at the same time.
+ */
 final class FilmPicture {
     private static final long WAIT_US = 10_000, LATEST_MS = 5_000;
-    private static final String VERTEX = "attribute vec2 at; uniform mat4 turn; varying vec2 from;"
-            + "void main() { gl_Position = vec4(at * 2.0 - 1.0, 0.0, 1.0); from = (turn * vec4(at, 0.0, 1.0)).xy; }";
-    private static final String FRAGMENT = "#extension GL_OES_EGL_image_external : require\nprecision mediump float;"
-            + "uniform samplerExternalOES film; varying vec2 from; void main() { gl_FragColor = texture2D(film, from); }";
+    /** ImageFormat.YCBCR_P010: two bytes for each value, the low one first. */
+    private static final int TEN_BITS = 54;
 
     private FilmPicture() {
     }
 
-    /** Null when it has none. */
-    static Bitmap of(File film, Size box) throws IOException, InterruptedException {
+    /** Null when it has none. One at a time: a folder full of films must not take the whole computer. */
+    static synchronized Bitmap of(File film, Size box) throws IOException {
         MediaExtractor reader = new MediaExtractor();
         try {
             reader.setDataSource(film.getPath());
             for (int i = 0; i < reader.getTrackCount(); i++) {
                 MediaFormat format = reader.getTrackFormat(i);
-                if (!format.getString(MediaFormat.KEY_MIME, "").startsWith("video/")) continue;
+                String kind = format.getString(MediaFormat.KEY_MIME, "");
+                if (!kind.startsWith("video/")) continue;
+                String decoder = decoder(kind);
+                if (decoder == null) return null;
                 reader.selectTrack(i);
                 // Not the first one, which is often black.
                 reader.seekTo(format.getLong(MediaFormat.KEY_DURATION, 0) / 3, MediaExtractor.SEEK_TO_PREVIOUS_SYNC);
-                int width = format.getInteger(MediaFormat.KEY_WIDTH), height = format.getInteger(MediaFormat.KEY_HEIGHT);
-                boolean isTurned = format.getInteger(MediaFormat.KEY_ROTATION, 0) % 180 != 0;
-                float shown = isTurned ? (float) height / width : (float) width / height;
-                Size size = shown > (float) box.getWidth() / box.getHeight() ? new Size(box.getWidth(), Math.max(1, Math.round(box.getWidth() / shown)))
-                        : new Size(Math.max(1, Math.round(box.getHeight() * shown)), box.getHeight());
-                return drawn(reader, format, size);
+                return decoded(reader, format, decoder, box);
             }
             return null;
         } finally {
@@ -60,53 +50,20 @@ final class FilmPicture {
         }
     }
 
-    private static Bitmap drawn(MediaExtractor reader, MediaFormat format, Size size) throws IOException, InterruptedException {
-        EGLDisplay display = EGL14.eglGetDisplay(EGL14.EGL_DEFAULT_DISPLAY);
-        int[] version = new int[2], count = new int[1], names = new int[1];
-        EGLConfig[] configs = new EGLConfig[1];
-        EGL14.eglInitialize(display, version, 0, version, 1);
-        EGL14.eglChooseConfig(display, new int[] {EGL14.EGL_RED_SIZE, 8, EGL14.EGL_GREEN_SIZE, 8, EGL14.EGL_BLUE_SIZE, 8, EGL14.EGL_ALPHA_SIZE, 8,
-                EGL14.EGL_RENDERABLE_TYPE, EGL14.EGL_OPENGL_ES2_BIT, EGL14.EGL_SURFACE_TYPE, EGL14.EGL_PBUFFER_BIT, EGL14.EGL_NONE}, 0, configs, 0, 1, count, 0);
-        if (count[0] == 0) return null;
-        EGLContext context = EGL14.eglCreateContext(display, configs[0], EGL14.EGL_NO_CONTEXT, new int[] {EGL14.EGL_CONTEXT_CLIENT_VERSION, 2, EGL14.EGL_NONE}, 0);
-        EGLSurface target = EGL14.eglCreatePbufferSurface(display, configs[0],
-                new int[] {EGL14.EGL_WIDTH, size.getWidth(), EGL14.EGL_HEIGHT, size.getHeight(), EGL14.EGL_NONE}, 0);
-        HandlerThread thread = new HandlerThread("film-picture");
-        thread.start();
-        SurfaceTexture texture = null;
-        Surface surface = null;
-        try {
-            if (!EGL14.eglMakeCurrent(display, target, target, context)) return null;
-            GLES20.glGenTextures(1, names, 0);
-            texture = new SurfaceTexture(names[0]);
-            final CountDownLatch isThere = new CountDownLatch(1);
-            texture.setOnFrameAvailableListener(new SurfaceTexture.OnFrameAvailableListener() {
-                @Override
-                public void onFrameAvailable(SurfaceTexture it) {
-                    isThere.countDown();
-                }
-            }, new Handler(thread.getLooper()));
-            surface = new Surface(texture);
-            if (!decode(reader, format, surface, isThere)) return null;
-            texture.updateTexImage();
-            float[] turn = new float[16];
-            texture.getTransformMatrix(turn);
-            return read(size, turn);
-        } finally {
-            if (surface != null) surface.release();
-            if (texture != null) texture.release();
-            EGL14.eglMakeCurrent(display, EGL14.EGL_NO_SURFACE, EGL14.EGL_NO_SURFACE, EGL14.EGL_NO_CONTEXT);
-            EGL14.eglDestroySurface(display, target);
-            EGL14.eglDestroyContext(display, context);
-            EGL14.eglReleaseThread();
-            thread.quitSafely();
+    private static String decoder(String kind) {
+        for (MediaCodecInfo each : new MediaCodecList(MediaCodecList.REGULAR_CODECS).getCodecInfos()) {
+            if (each.isEncoder() || !each.isSoftwareOnly()) continue;
+            for (String type : each.getSupportedTypes()) if (type.equalsIgnoreCase(kind)) return each.getName();
         }
+        return null;
     }
 
-    private static boolean decode(MediaExtractor reader, MediaFormat format, Surface to, CountDownLatch isThere) throws IOException, InterruptedException {
-        MediaCodec codec = MediaCodec.createDecoderByType(format.getString(MediaFormat.KEY_MIME));
+    private static Bitmap decoded(MediaExtractor reader, MediaFormat format, String decoder, Size box) throws IOException {
+        int turned = format.getInteger(MediaFormat.KEY_ROTATION, 0);
+        format.setInteger(MediaFormat.KEY_COLOR_FORMAT, MediaCodecInfo.CodecCapabilities.COLOR_FormatYUV420Flexible);
+        MediaCodec codec = MediaCodec.createByCodecName(decoder);
         try {
-            codec.configure(format, to, null, 0);
+            codec.configure(format, null, null, 0);
             codec.start();
             MediaCodec.BufferInfo info = new MediaCodec.BufferInfo();
             long latest = System.nanoTime() + LATEST_MS * 1_000_000;
@@ -121,49 +78,70 @@ final class FilmPicture {
                 }
                 int out = codec.dequeueOutputBuffer(info, WAIT_US);
                 if (out < 0) continue;
-                codec.releaseOutputBuffer(out, info.size > 0);
-                if (info.size > 0) return isThere.await(LATEST_MS, TimeUnit.MILLISECONDS);
-                if ((info.flags & MediaCodec.BUFFER_FLAG_END_OF_STREAM) != 0) return false;
+                if (info.size > 0) {
+                    try (Image image = codec.getOutputImage(out)) {
+                        return image == null ? null : read(image, turned, box, isWide(codec.getOutputFormat()));
+                    }
+                }
+                codec.releaseOutputBuffer(out, false);
+                if ((info.flags & MediaCodec.BUFFER_FLAG_END_OF_STREAM) != 0) return null;
             }
-            return false;
+            return null;
         } finally {
             codec.release();
         }
     }
 
-    private static Bitmap read(Size size, float[] turn) {
-        int program = GLES20.glCreateProgram();
-        GLES20.glAttachShader(program, shader(GLES20.GL_VERTEX_SHADER, VERTEX));
-        GLES20.glAttachShader(program, shader(GLES20.GL_FRAGMENT_SHADER, FRAGMENT));
-        GLES20.glLinkProgram(program);
-        GLES20.glUseProgram(program);
-        GLES20.glViewport(0, 0, size.getWidth(), size.getHeight());
-        GLES20.glTexParameteri(GLES11Ext.GL_TEXTURE_EXTERNAL_OES, GLES20.GL_TEXTURE_MIN_FILTER, GLES20.GL_LINEAR);
-        // The first line that is read is the first one of the picture, so it is drawn upside down.
-        FloatBuffer corners = ByteBuffer.allocateDirect(32).order(ByteOrder.nativeOrder()).asFloatBuffer();
-        corners.put(new float[] {0, 0, 1, 0, 0, 1, 1, 1}).position(0);
-        turn = turn.clone();
-        for (int i = 0; i < 4; i++) {
-            turn[12 + i] += turn[4 + i];
-            turn[4 + i] = -turn[4 + i];
-        }
-        GLES20.glUniformMatrix4fv(GLES20.glGetUniformLocation(program, "turn"), 1, false, turn, 0);
-        int at = GLES20.glGetAttribLocation(program, "at");
-        GLES20.glEnableVertexAttribArray(at);
-        GLES20.glVertexAttribPointer(at, 2, GLES20.GL_FLOAT, false, 0, corners);
-        GLES20.glDrawArrays(GLES20.GL_TRIANGLE_STRIP, 0, 4);
-        ByteBuffer pixels = ByteBuffer.allocateDirect(size.getWidth() * size.getHeight() * 4).order(ByteOrder.nativeOrder());
-        GLES20.glReadPixels(0, 0, size.getWidth(), size.getHeight(), GLES20.GL_RGBA, GLES20.GL_UNSIGNED_BYTE, pixels);
-        if (GLES20.glGetError() != GLES20.GL_NO_ERROR) return null;
-        Bitmap picture = Bitmap.createBitmap(size.getWidth(), size.getHeight(), Bitmap.Config.ARGB_8888);
-        picture.copyPixelsFromBuffer(pixels);
-        return picture;
+    /** Films of today use the colors of BT.709, small old ones those of BT.601. */
+    private static boolean isWide(MediaFormat format) {
+        int standard = format.getInteger(MediaFormat.KEY_COLOR_STANDARD, 0);
+        if (standard != 0) return standard != MediaFormat.COLOR_STANDARD_BT601_PAL && standard != MediaFormat.COLOR_STANDARD_BT601_NTSC;
+        return format.getInteger(MediaFormat.KEY_HEIGHT, 0) >= 720;
     }
 
-    private static int shader(int kind, String text) {
-        int shader = GLES20.glCreateShader(kind);
-        GLES20.glShaderSource(shader, text);
-        GLES20.glCompileShader(shader);
-        return shader;
+    private static Bitmap read(Image image, int turned, Size box, boolean isWide) {
+        Rect part = image.getCropRect();
+        boolean isOnItsSide = turned % 180 != 0;
+        float scale = Math.min(1, Math.min((float) (isOnItsSide ? box.getHeight() : box.getWidth()) / part.width(),
+                (float) (isOnItsSide ? box.getWidth() : box.getHeight()) / part.height()));
+        int width = Math.max(1, Math.round(part.width() * scale)), height = Math.max(1, Math.round(part.height() * scale));
+        Image.Plane[] planes = image.getPlanes();
+        ByteBuffer[] all = new ByteBuffer[3];
+        for (int i = 0; i < 3; i++) all[i] = planes[i].getBuffer().order(ByteOrder.nativeOrder());
+        int high = image.getFormat() == TEN_BITS ? 1 : 0;
+        // The average of a few points for each one, or thin lines would look torn.
+        int points = Math.max(1, Math.min(4, Math.round(1 / scale)));
+        int[] colors = new int[width * height];
+        for (int y = 0; y < height; y++) {
+            for (int x = 0; x < width; x++) {
+                int[] sum = new int[3];
+                for (int p = 0; p < points * points; p++) {
+                    int fromX = part.left + Math.min(part.width() - 1, (int) ((x + (p % points + .5f) / points) / scale));
+                    int fromY = part.top + Math.min(part.height() - 1, (int) ((y + (p / points + .5f) / points) / scale));
+                    for (int i = 0; i < 3; i++) {
+                        int half = i == 0 ? 0 : 1;
+                        sum[i] += all[i].get((fromY >> half) * planes[i].getRowStride() + (fromX >> half) * planes[i].getPixelStride() + high) & 255;
+                    }
+                }
+                float count = points * points;
+                colors[y * width + x] = color(sum[0] / count, sum[1] / count, sum[2] / count, isWide);
+            }
+        }
+        Bitmap picture = Bitmap.createBitmap(colors, width, height, Bitmap.Config.ARGB_8888);
+        if (turned % 360 == 0) return picture;
+        Matrix turn = new Matrix();
+        turn.postRotate(turned);
+        return Bitmap.createBitmap(picture, 0, 0, width, height, turn, true);
+    }
+
+    private static int color(float light, float blue, float red, boolean isWide) {
+        float y = 1.164f * (light - 16), u = blue - 128, v = red - 128;
+        return 0xff000000 | whole(y + (isWide ? 1.793f : 1.596f) * v) << 16
+                | whole(y - (isWide ? .213f : .392f) * u - (isWide ? .533f : .813f) * v) << 8
+                | whole(y + (isWide ? 2.112f : 2.017f) * u);
+    }
+
+    private static int whole(float value) {
+        return Math.max(0, Math.min(255, Math.round(value)));
     }
 }

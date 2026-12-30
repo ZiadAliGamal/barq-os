@@ -1252,6 +1252,17 @@ LONGER = {
              f'{LAUNCHER}/icons/cache/CacheLookupFlag;)V',
              f'iput-object p0, p1, {LAUNCHER}/model/data/ItemInfoWithIcon;->bitmap:{LAUNCHER}/icons/BitmapInfo;',
              f':plain\niput-object p0, p1, {LAUNCHER}/model/data/ItemInfoWithIcon;->bitmap:{LAUNCHER}/icons/BitmapInfo;'),
+            # packages/apps/Launcher3 0010: what does not fit on the disk is not begun.
+            (f'{LAUNCHER}/homescreenfiles/HomeScreenFilesMediaStoreProvider;->copyFileToHomeScreen(Ljava/io/File;Landroid/net/Uri;'
+             f'{LAUNCHER}/homescreenfiles/HomeScreenFilesUpdate$Extras;Ljava/lang/String;)Z',
+             '.registers 11',
+             """.registers 11
+             invoke-static {p1}, Lorg/barqos/launcher/Room;->isShort(Ljava/io/File;)Z
+             move-result v0
+             if-eqz v0, :fits
+             const/4 v0, 0x0
+             return v0
+             :fits"""),
             # packages/apps/Launcher3 0009: Google Chrome of the Ubuntu part and the app that stands for it are one.
             (f'{LAUNCHER}/icons/IconProvider;->getIcon(Landroid/content/pm/PackageItemInfo;Landroid/content/pm/ApplicationInfo;I)'
              'Landroid/graphics/drawable/Drawable;',
