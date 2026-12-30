@@ -12,7 +12,7 @@
 MARKER="/data/misc/barq/.gms_registered"
 LOG_TAG="BarqGmsRegister"
 
-log() { log -t "$LOG_TAG" "$1"; }
+log() { /system/bin/log -t "$LOG_TAG" "$1"; }
 
 # Already done.
 if [ -f "$MARKER" ]; then
